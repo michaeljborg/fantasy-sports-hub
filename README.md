@@ -32,6 +32,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
    | `YAHOO_REDIRECT_URI` | Exactly the redirect URI above |
    | `SESSION_SECRET` | 32+ random characters: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
    | `DATABASE_URL` | Optional. Neon Postgres connection string. Without it, Yahoo is called live on every visit. |
+   | `ACCESS_CODES` | Invite codes, one per person: `name:code,name:code`. Codes need 16+ characters; make one with the `SESSION_SECRET` command. Empty in `pnpm dev` turns the gate off. Empty anywhere else locks everyone out. |
 
 3. **Database (optional):** create a free Postgres database at https://neon.com (US East region), put its `postgresql://…` string in `DATABASE_URL`, then run `pnpm db:setup`. Keep the string private; it contains the password.
 4. **Run:** `pnpm install`, then `pnpm dev:https`, and open https://localhost:3000. Accept the self-signed certificate warning once. Yahoo only redirects to HTTPS, so sign-in needs `dev:https`.
