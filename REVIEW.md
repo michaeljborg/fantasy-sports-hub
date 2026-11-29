@@ -119,16 +119,23 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 - **Why:** this was the real cause of the shift. On Windows the scrollbar appeared and disappeared as short placeholders were swapped for long content, moving centered content sideways.
 - **Cost:** short pages have an empty scrollbar-width strip on the right.
 
-### 4.5 Load pages ahead of the click (`use cache: private` + `prefetch={true}`)
-- **Decision:**
-  - The home page's team list (`getAccount`) and every My Teams page loader (`src/lib/my-teams/loaders.ts`) are `'use cache: private'` with a 5-minute browser lifetime.
-  - Links into My Teams use `prefetch={true}`: home team cards, the tabs, and the team switcher.
-- **Why:** this is Next 16's documented way to make signed-in pages instant. The result is kept only in the user's browser, never on the server.
-- **Cost:** background requests; see Drawbacks.
+### 4.5 Load pages ahead of the click: REVERTED after a data leak
+- **What was tried:**
+  - The home page's team list (`getAccount`) and every My Teams loader (`src/lib/my-teams/loaders.ts`) were `'use cache: private'` with a 5-minute lifetime.
+  - Links into My Teams used `prefetch={true}`.
+  - This is Next 16's documented pattern, and the docs say such results are kept only in each user's browser.
+- **Incident (2026-11-28):** on the live Vercel site, a second user signed in with their own Yahoo account on their own device and was shown the owner's teams.
+  - Signed-out checks of the cached pages found no leaked data, so the leak only appeared for signed-in requests.
+  - The exact mechanism wasn't confirmed; reproducing it needs two Yahoo accounts.
+- **Fix:**
+  - Removed `'use cache: private'` and the `prefetch` props, so signed-in content is rendered fresh per request from the visitor's own cookie again.
+  - Rotated `SESSION_SECRET` on Vercel, which signed everyone out.
+- **Rule from now on:** don't cache rendered signed-in content, private or otherwise, until a two-account test proves it's isolated. Speed comes from the per-user database snapshots (3.6) instead.
+- **Cost:** opening a team or switching tabs shows the placeholder briefly again while the page loads from the database.
 
 ### 4.6 Warm-up step removed
 - **Decision:** the invisible step that loaded all four tabs on entering a team is gone.
-- **Why:** prefetching the tab links does the same job. Keeping it would have made every prefetched team card load all four tabs from Yahoo.
+- **Why:** prefetching the tab links was meant to do the same job. Now that prefetching is off (4.5), each tab loads its own data when opened, from the database. A warm-up could come back if tab switches feel slow.
 
 ### 4.7 Next's internal errors are rethrown
 - **Decision:** `rethrowNextErrors()` runs first in every `catch` around data loading. It covers `unstable_rethrow` plus the Neon driver's `sourceError`.
@@ -141,10 +148,10 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 
 | # | Drawback | Impact | Mitigation or follow-up |
 |---|---|---|---|
-| D1 | **Background requests from prefetching.** Every prefetched link is a server invocation plus a database read. | Low for one user. It grows with teams on screen and with users; it counts against Vercel and Neon free-tier limits and uses mobile data. | Watch usage after deploying. If needed, switch the home team cards to plain links, or prefetch on hover. |
-| D2 | **Weekly Yahoo burst.** The first home visit after the cutoff fetches every team's Overview in the background. | About 4 Yahoo calls per team at once. Yahoo publishes no rate limit and throttles "excessive" use. | Fine for one user. With many users, share league-wide data (D5) or stagger refreshes. |
+| D1 | ~~Background requests from prefetching.~~ | Resolved: prefetching was removed (4.5). | n/a |
+| D2 | ~~Weekly Yahoo burst from prefetching every team's Overview.~~ | Resolved: prefetching was removed (4.5). Each team's data is now fetched only when opened. | n/a |
 | D3 | **Weekly data can be a week old.** Season stats change daily in the NBA. Points and rotisserie leagues update standings daily, but the weekly tier assumes head-to-head. | Some numbers lag until Monday or a Refresh. | Make the tier depend on league type, e.g. daily for `point`/`roto` and for season stats. |
-| D4 | **Browser copy is up to 5 minutes old,** and error states are cached for those 5 minutes too. | After a Yahoo hiccup, the error can persist while clicking around. | Refresh, sign-in and sign-out clear it. Could stop caching error results. |
+| D4 | ~~Browser copy up to 5 minutes old, errors cached too.~~ | Resolved: the private browser cache was removed (4.5). | n/a |
 | D5 | **Snapshots are per user.** League mates in the same league each fetch the same league data. | More Yahoo calls and rows once others sign in. | Store league-wide data (settings, standings, season stats) keyed by league, not user. |
 | D6 | **First visit after a cutoff is slow.** No scheduled refresh. | That one visit waits on Yahoo, behind placeholders. | Accepted to avoid storing Yahoo tokens (3.3). |
 | D7 | **Neon free tier scales to zero** after a period of inactivity. | The first query after idling can take noticeably longer. | Paid tier, or accept it. |
@@ -157,6 +164,6 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 ## Suggested follow-ups
 1. Daily freshness for points and rotisserie leagues, and for season stats (D3).
 2. Share league-wide snapshots across users before inviting league mates (D5).
-3. Don't cache error results in the private loaders (D4).
+3. Before caching any signed-in page content again, test with two Yahoo accounts on the live site (4.5).
 4. Add tests (D12).
 5. Optionally add an `.env.example` template. For now the README lists the variables directly.

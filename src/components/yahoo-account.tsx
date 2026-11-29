@@ -1,4 +1,3 @@
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { SignInButton, SPORT_LABEL, SportIcon, TeamLogo, YAHOO_ATTRIBUTION } from "@/components/yahoo-ui";
 import { ordinal } from "@/lib/fantasy/format";
@@ -30,17 +29,11 @@ type Account =
   | { status: "ok"; name?: string; teams: YahooTeam[] };
 
 /**
- * The visitor's sign-in state and team list. `use cache: private` keeps the
- * result in the visitor's browser (never on the server) for 5 minutes, which
- * puts it in the home page's per-session shell: coming back to the home page
- * from an app shows the teams immediately instead of loading them again.
- * Sign-in and sign-out are full page loads, and My Teams' Refresh calls
- * refresh(); all of them clear this browser copy.
+ * The visitor's sign-in state and team list, read fresh on every request from
+ * that visitor's own cookie. Deliberately NOT `use cache: private`: on Vercel
+ * that let one user's teams be shown to another signed-in user (see REVIEW.md).
  */
 async function getAccount(): Promise<Account> {
-  "use cache: private";
-  cacheLife({ stale: 300 });
-
   const session = await getSession();
   if (!session) return { status: "signed-out" };
   try {
@@ -140,8 +133,6 @@ function TeamCard({ team }: { team: YahooTeam }) {
   return (
     <Link
       href={teamHref(teamSlug(team.teamKey))}
-      // Loads the team's page ahead of the click, so opening it is instant.
-      prefetch
       transitionTypes={NAV_FORWARD}
       title={`Open ${team.teamName} in My Teams`}
       className="flex h-16 items-center gap-3 rounded-xl border border-border bg-surface/70 px-3 shadow-card transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5"
