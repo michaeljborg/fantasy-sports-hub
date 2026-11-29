@@ -2,6 +2,8 @@
 
 Fantasy sports tools for your Yahoo leagues. Sign in with Yahoo to see your basketball, football and hockey teams.
 
+The site is invite-only: every page needs a personal invite code. See [INVITES.md](INVITES.md) for how to enter a code, and how to add or remove people.
+
 Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known trade-offs are in [REVIEW.md](REVIEW.md).
 
 ## Apps
@@ -32,7 +34,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
    | `YAHOO_REDIRECT_URI` | Exactly the redirect URI above |
    | `SESSION_SECRET` | 32+ random characters: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
    | `DATABASE_URL` | Optional. Neon Postgres connection string. Without it, Yahoo is called live on every visit. |
-   | `ACCESS_CODES` | Invite codes, one per person: `name:code,name:code`. Codes need 16+ characters; make one with the `SESSION_SECRET` command. Empty in `pnpm dev` turns the gate off. Empty anywhere else locks everyone out. |
+   | `ACCESS_CODES` | Optional locally. Invite codes, one per person: `name:code,name:code`, each code 16+ characters. Empty in `pnpm dev` turns the gate off; empty anywhere else locks everyone out. See [INVITES.md](INVITES.md). |
 
 3. **Database (optional):** create a free Postgres database at https://neon.com (US East region), put its `postgresql://…` string in `DATABASE_URL`, then run `pnpm db:setup`. Keep the string private; it contains the password.
 4. **Run:** `pnpm install`, then `pnpm dev:https`, and open https://localhost:3000. Accept the self-signed certificate warning once. Yahoo only redirects to HTTPS, so sign-in needs `dev:https`.
@@ -43,6 +45,24 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 | `pnpm build` / `pnpm start` | Production build / run it (http://localhost:3000; an existing sign-in still works) |
 | `pnpm lint` | ESLint |
 | `pnpm db:setup` | Create the database table (safe to re-run) |
+
+## Deploying to Vercel
+
+Pushing to `main` deploys to production. Set these in **Project → Settings → Environment Variables** for Production and Preview:
+- `YAHOO_CLIENT_ID`, `YAHOO_CLIENT_SECRET`, `SESSION_SECRET`, `DATABASE_URL`: same meaning as in `.env.local`.
+- `YAHOO_REDIRECT_URI`: that deployment's `/api/auth/yahoo/callback` URL. Add the same URI to the Yahoo app.
+- `ACCESS_CODES`: required. Without it, nobody can get in.
+
+Environment variable changes only apply to new deployments, so redeploy after changing one.
+
+Vercel's own protection (Hobby plan) only covers preview URLs, so the production URL is protected by the invite gate below. Previews need both your Vercel login and an invite code.
+
+## Invite-only access
+
+1. `src/proxy.ts` checks every request except build assets. Without a valid code, pages redirect to `/access` and API routes return 401.
+2. The `/access` form posts to `/api/access`. A valid code sets an encrypted, httpOnly cookie (`fsh_access`) for a year and returns you to the page you asked for.
+3. The cookie's code is checked against `ACCESS_CODES` on every request, so removing a code locks that person out at the next page load.
+4. The logic is in `src/lib/access.ts`. Managing codes is in [INVITES.md](INVITES.md).
 
 ## Yahoo sign-in
 
@@ -107,16 +127,19 @@ db/schema.sql            Database table (pnpm db:setup)
 scripts/db-setup.mjs     Applies db/schema.sql
 src/
   app/                   Pages and routes, one folder per app
+    access/              Invite code form
+    api/access/          Checks invite codes, sets the access cookie
     api/auth/yahoo/      Sign-in, callback, sign-out
     api/yahoo/raw/       Dev-only raw Yahoo JSON viewer
     my-teams/            My Teams pages and the Refresh action
   components/            Shared UI (my-teams/ for My Teams)
   lib/
+    access.ts            Invite codes and the access cookie
     apps.ts              Apps shown on the home page
     my-teams/            My Teams loaders, URLs, tabs, formatting
     yahoo/               Yahoo auth, API client, parsing, saved snapshots
     fantasy/, draft/     Weekly Matchup and Draft Prep (mock data)
     db.ts                Neon Postgres client
     next-errors.ts       Rethrows Next's internal errors inside catch blocks
-  proxy.ts               Token refresh and user-ID backfill
+  proxy.ts               Invite gate, token refresh and user-ID backfill
 ```
