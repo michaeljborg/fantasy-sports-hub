@@ -17,7 +17,7 @@ Branch: `my-teams`, built on `ui-polish`. As of 2026-11-28.
 ### 1.2 Token refresh in the proxy
 - **Decision:** `src/proxy.ts` refreshes the 1-hour access token before a page renders.
 - **Why:** Server Components can read cookies but can't write them. The proxy runs before rendering and can set the cookie for both the page and the browser.
-- **Cost:** the proxy runs on every page request that has the session cookie, including prefetches. It's cheap when the token is still fresh.
+- **Cost:** the proxy now runs on every request except build assets, including prefetches, because it also checks the invite code (1.5). The token work only happens when the session cookie is present, and it's cheap when the token is still fresh.
 
 ### 1.3 Read-only access
 - **Decision:** the Yahoo app is registered as Fantasy Sports **Read**.
@@ -39,6 +39,16 @@ Branch: `my-teams`, built on `ui-polish`. As of 2026-11-28.
 - **Cost:** with a random key, saved data is per sign-in, not per person. A new device or a fresh sign-in starts with an empty cache.
 - **Follow-up:** enable OpenID on the Yahoo app and request the `openid` scope. The `id_token`'s `sub` is then a real GUID, so one person's saved data follows them across devices.
 - **Test:** `key-test` checks that two users with `--hidden--` get different keys, and that a refresh keeps the key.
+
+### 1.5 Invite-only site, gated in the proxy
+- **Decision:** every page and API route needs a personal invite code from the `ACCESS_CODES` env var (`name:code` pairs). Without a valid code, the proxy sends pages to `/access` and returns 401 for API routes. A valid code sets an encrypted, httpOnly cookie (`fsh_access`) for a year.
+- **Why:** on the Hobby plan, Vercel's Deployment Protection only covers preview URLs, so the production URL was public. Protecting production with Vercel needs Pro, and every visitor would need a Vercel account. Yahoo masks user IDs (1.4), so an allowlist of Yahoo accounts isn't possible either.
+- **Details:**
+  - The cookie's code is checked against `ACCESS_CODES` on every request, so removing a code locks that person out at once.
+  - With no codes set, the site is closed to everyone. The only exception is `next dev`, where the gate is off.
+  - Codes under 16 characters are ignored, comparisons take constant time, and the return path after a code is limited to this site.
+- **Cost:** adding or removing a person means editing the env var and redeploying. Codes are shared secrets, so anyone holding one gets in.
+- **Files:** `src/lib/access.ts`, `src/proxy.ts`, `src/app/access/page.tsx`, `src/app/api/access/route.ts`. How-to: `docs/INVITES.md`.
 
 ---
 
@@ -161,6 +171,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 | D10 | **No database means no caching.** | Every visit calls Yahoo live. | Intended fallback; set `DATABASE_URL` everywhere the app runs. |
 | D11 | **`instant = false` on the My Teams layout** turns off Next's dev checks for entering the app. | Future regressions there won't be flagged. | Tab-to-tab navigations are still checked. |
 | D12 | **No automated tests.** Everything here was checked by hand, with build and lint, and one script for the week cutoff. | Regressions rely on manual testing. | Add tests for `weekCutoff`, the parsers and `cached()`, plus an e2e check of instant tab switches. |
+| D13 | **Invite codes have no rate limit.** `/api/access` accepts unlimited guesses. | Low: each generated code is 24 random characters, far too many to guess. | Keep codes long. Add a rate limit (for example a Vercel Firewall rule on `/api/access`) if the site gets wider use. |
 
 ## Suggested follow-ups
 1. Daily freshness for points and rotisserie leagues, and for season stats (D3).

@@ -2,9 +2,9 @@
 
 Fantasy sports tools for your Yahoo leagues. Sign in with Yahoo to see your basketball, football and hockey teams.
 
-The site is invite-only: every page needs a personal invite code. See [INVITES.md](INVITES.md) for how to enter a code, and how to add or remove people.
+The site is invite-only: every page needs a personal invite code. See [INVITES.md](docs/INVITES.md) for how to enter a code, and how to add or remove people.
 
-Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known trade-offs are in [REVIEW.md](REVIEW.md).
+Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known trade-offs are in [REVIEW.md](docs/REVIEW.md).
 
 ## Apps
 
@@ -34,7 +34,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
    | `YAHOO_REDIRECT_URI` | Exactly the redirect URI above |
    | `SESSION_SECRET` | 32+ random characters: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
    | `DATABASE_URL` | Optional. Neon Postgres connection string. Without it, Yahoo is called live on every visit. |
-   | `ACCESS_CODES` | Optional locally. Invite codes, one per person: `name:code,name:code`, each code 16+ characters. Empty in `pnpm dev` turns the gate off; empty anywhere else locks everyone out. See [INVITES.md](INVITES.md). |
+   | `ACCESS_CODES` | Optional locally. Invite codes, one per person: `name:code,name:code`, each code 16+ characters. Empty in `pnpm dev` turns the gate off; empty anywhere else locks everyone out. See [INVITES.md](docs/INVITES.md). |
 
 3. **Database (optional):** create a free Postgres database at https://neon.com (US East region), put its `postgresql://…` string in `DATABASE_URL`, then run `pnpm db:setup`. Keep the string private; it contains the password.
 4. **Run:** `pnpm install`, then `pnpm dev:https`, and open https://localhost:3000. Accept the self-signed certificate warning once. Yahoo only redirects to HTTPS, so sign-in needs `dev:https`.
@@ -62,7 +62,7 @@ Vercel's own protection (Hobby plan) only covers preview URLs, so the production
 1. `src/proxy.ts` checks every request except build assets. Without a valid code, pages redirect to `/access` and API routes return 401.
 2. The `/access` form posts to `/api/access`. A valid code sets an encrypted, httpOnly cookie (`fsh_access`) for a year and returns you to the page you asked for.
 3. The cookie's code is checked against `ACCESS_CODES` on every request, so removing a code locks that person out at the next page load.
-4. The logic is in `src/lib/access.ts`. Managing codes is in [INVITES.md](INVITES.md).
+4. The logic is in `src/lib/access.ts`. Managing codes is in [INVITES.md](docs/INVITES.md).
 
 ## Yahoo sign-in
 
