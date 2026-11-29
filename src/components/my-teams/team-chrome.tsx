@@ -3,7 +3,9 @@
  * the same size, so nothing moves when the real content arrives:
  * - BackLink is static.
  * - TeamTabs only needs the URL, so it appears almost at once.
- * - TeamHeader needs your team list (one database read), then fades in.
+ * - TeamHeader needs your team list (one database read), then fades in. Its
+ *   loader is private-cached and links into My Teams prefetch, so it's
+ *   usually ready before you arrive.
  * All stay mounted while switching tabs.
  */
 import Link from "next/link";
@@ -66,9 +68,9 @@ export async function TeamHeader({ params }: { params: TeamParams }) {
         <div className="mt-2 flex min-h-[30px] flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
           {options.length > 1 ? (
             <Suspense
-              fallback={<TeamSwitcherMenu current={slug} teams={options} base={MY_TEAMS_BASE} />}
+              fallback={<TeamSwitcherMenu current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />}
             >
-              <TeamSwitcher current={slug} teams={options} base={MY_TEAMS_BASE} />
+              <TeamSwitcher current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />
             </Suspense>
           ) : (
             <span>{team.leagueName}</span>
@@ -118,9 +120,10 @@ export function TeamHeaderSkeleton() {
 export async function TeamTabs({ params }: { params: TeamParams }) {
   const { team: slug } = await params;
   const tabs: TabItem[] = sections.map((s) => ({ id: s.id, label: s.label, href: sectionHref(slug, s.id) }));
+  // prefetch: each tab loads ahead, so switching tabs is instant.
   return (
-    <Suspense fallback={<SectionTabsView items={tabs} />}>
-      <SectionTabs items={tabs} />
+    <Suspense fallback={<SectionTabsView items={tabs} prefetch />}>
+      <SectionTabs items={tabs} prefetch />
     </Suspense>
   );
 }
