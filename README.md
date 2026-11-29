@@ -92,12 +92,8 @@ With `DATABASE_URL` set, each Yahoo read is saved per user in `yahoo_snapshots` 
 - **One query per page:** each team page reads everything it needs in a single database query.
 - **Refresh button:** each tab shows when its data was fetched, plus **Refresh** to fetch it again now.
 - **Fallback:** if Yahoo fails, the last saved copy is shown instead of an error.
-- **Loaded ahead:**
-  - The home page's team list and each My Teams page use `'use cache: private'` loaders (`yahoo-account.tsx`, `src/lib/my-teams/loaders.ts`). Your browser keeps the result for 5 minutes.
-  - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
-  - Together, opening a team or switching tabs is usually instant.
-- **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
+- **Signed-in content is never cached as rendered pages:** loaders in `src/lib/my-teams/loaders.ts` read fresh per request. `'use cache: private'` with link prefetching caused one user's teams to be shown to another on Vercel, and was removed. See REVIEW.md, section 4.5.
 
 ## Project layout
 
