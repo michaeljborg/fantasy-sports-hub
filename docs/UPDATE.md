@@ -72,4 +72,4 @@ Shared pieces:
 - Remember the last team viewed instead of always opening the default team.
 - Replace placeholder close/win margins with projections based on games left.
 - Build the Yahoo scraper and swap `mock-basketball.ts` for real data.
-- Update the README (it still lists only two apps).
+- ~~Update the README (it still lists only two apps).~~ Done: the README lists every app.
