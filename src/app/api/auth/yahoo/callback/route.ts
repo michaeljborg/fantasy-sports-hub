@@ -8,6 +8,7 @@ import {
   sessionCookieOptions,
   sessionFromTokens,
   stateCookieOptions,
+  withUserId,
 } from "@/lib/yahoo/session";
 
 /** Yahoo redirects here after the user approves (or declines) access. */
@@ -34,9 +35,11 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeCode(yahooConfig(request.nextUrl.origin), code);
     const session = sessionFromTokens(tokens);
-    // Saved data is keyed by the Yahoo user ID, which the tokens usually don't include.
+    // A real Yahoo GUID lets saved data follow the user across devices, but
+    // Yahoo usually masks it, so fall back to a random per-sign-in key. Every
+    // sign-in therefore gets a key that is never shared with anyone else.
     session.guid ??= await fetchYahooGuid(session.accessToken);
-    sealed = await sealSession(session);
+    sealed = await sealSession(withUserId(session));
   } catch (error) {
     return new Response(`Couldn't complete Yahoo sign-in: ${(error as Error).message}`, {
       status: 502,

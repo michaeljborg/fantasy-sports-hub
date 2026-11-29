@@ -13,9 +13,9 @@ import { clearSnapshots } from "@/lib/yahoo/snapshots";
 export async function refreshTeam(slug: string) {
   const session = await getSession();
   const teamKey = teamKeyFromSlug(slug);
-  if (!session?.guid || !teamKey) return;
+  if (!session?.userId || !teamKey) return;
 
   // "" is the team list.
-  await clearSnapshots(session.guid, [teamKey, leagueKeyOf(teamKey), ""]);
+  await clearSnapshots(session.userId, [teamKey, leagueKeyOf(teamKey), ""]);
   refresh();
 }

@@ -24,13 +24,21 @@ Branch: `my-teams`, built on `ui-polish`. As of 2026-11-28.
 - **Why:** the app only shows data. Lineup changes, adds and trades stay on Yahoo.
 - **Cost:** moving any of those into the app later means re-registering with Read/Write.
 
-### 1.4 The Yahoo user ID comes from the Fantasy API
-- **Decision:** the user's GUID comes from `/users;use_login=1`.
-  - New sign-ins fetch it in the callback.
-  - Existing sessions get it filled in by the proxy, which stores it in the cookie.
-- **Why:** saved data is keyed by the GUID. Yahoo's token field `xoauth_yahoo_guid` is deprecated and wasn't sent. The OpenID `id_token` needs an OpenID scope this app doesn't request. Without a GUID, the cache silently did nothing.
-- **Cost:** one extra Yahoo call per session.
-- **File:** `src/lib/yahoo/identity.ts`
+### 1.4 Each sign-in gets its own private saved-data key (incident fix)
+- **Incident (2026-11-28):** a second user signed in with their own Yahoo account on their own device and saw the owner's teams.
+  - **Cause:** saved data was keyed by the Yahoo GUID from `/users;use_login=1`, but Yahoo masks it as `--hidden--` for **every** user. So all users shared one key, and the database served the owner's saved team list to everyone.
+  - The database held 48 rows under the single key `--hidden--`.
+  - An earlier attempt removed `use cache: private`. That wasn't the cause, and it was reverted.
+- **Decision:** saved data is keyed only by `userId` in the encrypted session cookie (`src/lib/yahoo/session.ts`):
+  - the real GUID, if Yahoo ever sends one (`g:…`), or
+  - a random ID made at sign-in (`s:…`).
+  - `realGuid()` rejects `--hidden--` and anything that isn't a plain alphanumeric ID.
+  - The proxy gives older sessions a fresh key and drops a stored `--hidden--`.
+  - No key means nothing is read or saved.
+- **Cleanup:** snapshots moved to `v2`, and all `v1` rows were deleted.
+- **Cost:** with a random key, saved data is per sign-in, not per person. A new device or a fresh sign-in starts with an empty cache.
+- **Follow-up:** enable OpenID on the Yahoo app and request the `openid` scope. The `id_token`'s `sub` is then a real GUID, so one person's saved data follows them across devices.
+- **Test:** `key-test` checks that two users with `--hidden--` get different keys, and that a refresh keeps the key.
 
 ---
 
@@ -60,7 +68,7 @@ Branch: `my-teams`, built on `ui-polish`. As of 2026-11-28.
 ## 3. Saved Yahoo data (Neon Postgres)
 
 ### 3.1 Save every Yahoo read
-- **Decision:** each read is saved per user in one table, `yahoo_snapshots`, keyed by user GUID, kind and team or league key. Pages use the saved copy until it's due.
+- **Decision:** each read is saved per user in one table, `yahoo_snapshots`, keyed by the session's private key (1.4), kind and team or league key. Pages use the saved copy until it's due.
 - **Why:** before this, opening My Teams and clicking through the tabs took about 22 Yahoo calls, and revisiting a tab fetched it again.
 - **Files:** `src/lib/yahoo/snapshots.ts`, `src/lib/db.ts`, `db/schema.sql`
 

@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { fetchYahooGuid } from "@/lib/yahoo/identity";
 import { YahooOAuthError, refreshTokens, yahooConfig } from "@/lib/yahoo/oauth";
 import {
   SESSION_COOKIE,
   needsRefresh,
+  realGuid,
   sealSession,
   sessionCookieOptions,
   sessionFromTokens,
   unsealSession,
+  withUserId,
   type YahooSession,
 } from "@/lib/yahoo/session";
 
@@ -15,8 +16,9 @@ import {
  * Keeps the Yahoo session complete before a page renders. Server Components
  * can read cookies but not write them, so it's done here:
  * - Refreshes the 1-hour access token when it's about to expire.
- * - Fills in the Yahoo user ID if the session lacks it (one call, then it's
- *   stored), since saved data in the database is keyed by it.
+ * - Makes sure the session has its own private saved-data key (`userId`).
+ *   Sessions from before that fix stored Yahoo's masked "--hidden--" GUID,
+ *   which every user shared; that value is dropped and a fresh key is made.
  * The updated session goes to the page being rendered (request cookie) and
  * back to the browser (response cookie).
  */
@@ -24,21 +26,17 @@ export async function proxy(request: NextRequest) {
   const value = request.cookies.get(SESSION_COOKIE)?.value;
   if (!value) return NextResponse.next();
 
-  const session = await unsealSession(value);
-  if (!session) return signedOut(request);
+  const unsealed = await unsealSession(value);
+  if (!unsealed) return signedOut(request);
+  const session: YahooSession = { ...unsealed, guid: realGuid(unsealed.guid) };
+  const keyed = withUserId(session);
+  const changed = keyed.userId !== unsealed.userId || keyed.guid !== unsealed.guid;
 
-  if (!needsRefresh(session)) {
-    if (session.guid) return NextResponse.next();
-    const guid = await fetchYahooGuid(session.accessToken);
-    // If Yahoo didn't answer, carry on and try again on the next request.
-    return guid ? withSession(request, { ...session, guid }) : NextResponse.next();
-  }
+  if (!needsRefresh(keyed)) return changed ? withSession(request, keyed) : NextResponse.next();
 
   try {
-    const tokens = await refreshTokens(yahooConfig(request.nextUrl.origin), session.refreshToken);
-    const next = sessionFromTokens(tokens, session);
-    next.guid ??= await fetchYahooGuid(next.accessToken);
-    return withSession(request, next);
+    const tokens = await refreshTokens(yahooConfig(request.nextUrl.origin), keyed.refreshToken);
+    return withSession(request, sessionFromTokens(tokens, keyed));
   } catch (error) {
     // Yahoo rejected the refresh token (revoked, password changed): sign out.
     if (error instanceof YahooOAuthError && error.status >= 400 && error.status < 500) {

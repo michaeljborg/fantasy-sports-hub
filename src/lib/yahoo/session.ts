@@ -21,9 +21,32 @@ export type YahooSession = {
   refreshToken: string;
   /** Epoch ms */
   expiresAt: number;
+  /** The real Yahoo GUID, only if Yahoo sent one (it usually doesn't; see realGuid). */
   guid?: string;
+  /**
+   * Whose saved data this session reads and writes (see ./snapshots). Always
+   * unique to one person: the real GUID if known, otherwise a random ID made
+   * at sign-in. Never shared between people.
+   */
+  userId?: string;
   name?: string;
 };
+
+/**
+ * A Yahoo GUID only if it looks real. Yahoo now masks the GUID as
+ * "--hidden--" for every user, and using that as a key made all users share
+ * one set of saved data, so one person saw another's teams. Anything that isn't
+ * a plain alphanumeric ID is rejected.
+ */
+export function realGuid(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Za-z0-9]{16,64}$/.test(value) ? value : undefined;
+}
+
+/** Gives a session its private saved-data key if it lacks one. */
+export function withUserId(session: YahooSession): YahooSession {
+  if (session.userId) return session;
+  return { ...session, userId: session.guid ? `g:${session.guid}` : `s:${crypto.randomUUID()}` };
+}
 
 export const sessionCookieOptions = {
   httpOnly: true,
@@ -60,7 +83,9 @@ export function sessionFromTokens(tokens: TokenResponse, previous?: YahooSession
     // Yahoo may rotate the refresh token; always keep the newest one.
     refreshToken: tokens.refresh_token || previous?.refreshToken || "",
     expiresAt: Date.now() + tokens.expires_in * 1000,
-    guid: id.sub ?? tokens.xoauth_yahoo_guid ?? previous?.guid,
+    guid: realGuid(id.sub) ?? realGuid(tokens.xoauth_yahoo_guid) ?? previous?.guid,
+    // Keep the same saved-data key across token refreshes.
+    userId: previous?.userId,
     name: id.name ?? id.given_name ?? previous?.name,
   };
 }
