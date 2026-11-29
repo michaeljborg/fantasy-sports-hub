@@ -35,13 +35,13 @@ ACCESS_CODES=mike:Xk2pQ9...,sam:9QaLm4...
 2. Add `name:code` to your list.
 3. Save the full list to Vercel for Production and Preview. The command asks for the value, so it stays out of your shell history:
    ```
-   vercel env add ACCESS_CODES --environment production,preview --sensitive --force
+   vercel env add ACCESS_CODES --environment production,preview --no-sensitive --force
    ```
    You can also edit it in the dashboard: **Project → Settings → Environment Variables**.
 4. Redeploy, because changes only apply to new deployments. In the dashboard: **Deployments → latest production → Redeploy**.
 5. Send the person their code privately.
 
-Sensitive variables can't be read back from Vercel, so keep your own copy of the full list somewhere safe, such as a password manager. Each save replaces the whole list.
+`ACCESS_CODES` is stored as a normal (not Sensitive) variable, so you can see the current list in the dashboard: **Settings → Environment Variables → ACCESS_CODES**, then reveal its value. Anyone who can open the Vercel project can see the codes. Each save replaces the whole list, so start from the current value.
 
 ### Remove a person
 
