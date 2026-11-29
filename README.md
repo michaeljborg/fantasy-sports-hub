@@ -46,9 +46,9 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 ## Yahoo sign-in
 
 1. `/api/auth/yahoo/login` sends you to Yahoo's consent page.
-2. Yahoo returns you to `/api/auth/yahoo/callback`. The server exchanges the code for tokens and fetches your Yahoo user ID, which keys your saved data.
-3. Tokens and user ID live in an encrypted, httpOnly cookie (`fsh_yahoo`). No tokens are stored in the database.
-4. `src/proxy.ts` refreshes the 1-hour access token before each page renders, and fills in the user ID if an older session lacks it.
+2. Yahoo returns you to `/api/auth/yahoo/callback`. The server exchanges the code for tokens and gives the session a private saved-data key (`userId`). Yahoo masks real user IDs as `--hidden--`, so this is a random ID unless Yahoo sends a real one. It's never shared between people.
+3. Tokens and the key live in an encrypted, httpOnly cookie (`fsh_yahoo`). No tokens are stored in the database.
+4. `src/proxy.ts` refreshes the 1-hour access token before each page renders, and gives older sessions a key if they lack one.
 5. **Sign out** posts to `/api/auth/yahoo/logout`, which clears the cookie.
 
 ## Yahoo APIs used

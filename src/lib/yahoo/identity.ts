@@ -1,4 +1,5 @@
 import { fields, list, str } from "./parse";
+import { realGuid } from "./session";
 
 const USER_URL = "https://fantasysports.yahooapis.com/fantasy/v2/users;use_login=1?format=json";
 
@@ -19,7 +20,8 @@ export async function fetchYahooGuid(accessToken: string): Promise<string | unde
     if (!res.ok) return undefined;
     const body = (await res.json()) as { fantasy_content?: { users?: unknown } };
     const user = list(body.fantasy_content?.users, "user")[0];
-    return str(fields(user).guid) || undefined;
+    // Yahoo masks this as "--hidden--" for everyone; only accept a real ID.
+    return realGuid(str(fields(user).guid));
   } catch {
     return undefined;
   }

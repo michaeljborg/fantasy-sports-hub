@@ -17,7 +17,8 @@ import type { SportId } from "@/lib/fantasy/types";
 import { getSession } from "./session";
 
 /** Bump to make every saved snapshot stale (e.g. after a parser fix). */
-const VERSION = "v1";
+// v2: v1 rows were saved under Yahoo's shared "--hidden--" GUID and must never be read.
+const VERSION = "v2";
 const HOUR_MS = 60 * 60 * 1000;
 const ZONE = "America/New_York";
 const CUTOFF_HOUR = 6;
@@ -164,15 +165,18 @@ async function readSaved(guid: string, kind: string, key: string): Promise<Row |
   return rows[0] ? { data: rows[0].data, fetchedAt: new Date(rows[0].fetched_at as string) } : undefined;
 }
 
-let warnedNoGuid = false;
+let warnedNoKey = false;
 
 export async function cached<T>(opts: Options<T>, fetcher: () => Promise<T>): Promise<T> {
   const sql = db();
-  const guid = sql ? (await getSession())?.guid : undefined;
-  if (sql && !guid && !warnedNoGuid && process.env.NODE_ENV === "development") {
-    warnedNoGuid = true;
+  // Keyed ONLY by the session's private userId (see session.ts), never by
+  // Yahoo's GUID: Yahoo masks it as "--hidden--" for everyone, which once made
+  // all users share one set of saved data. No userId -> don't save or read.
+  const guid = sql ? (await getSession())?.userId : undefined;
+  if (sql && !guid && !warnedNoKey && process.env.NODE_ENV === "development") {
+    warnedNoKey = true;
     console.warn(
-      "[snapshots] No Yahoo user ID in the session yet, so nothing is saved on this request. The proxy fills it in on the next page load.",
+      "[snapshots] No saved-data key in the session yet, so nothing is saved on this request. The proxy adds one on the next page load.",
     );
   }
   if (!sql || !guid) return fetcher();
