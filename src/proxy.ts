@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ACCESS_COOKIE, accessGateDisabled, hasAccess } from "@/lib/access";
 import { YahooOAuthError, refreshTokens, yahooConfig } from "@/lib/yahoo/oauth";
 import {
   SESSION_COOKIE,
@@ -13,7 +14,9 @@ import {
 } from "@/lib/yahoo/session";
 
 /**
- * Keeps the Yahoo session complete before a page renders. Server Components
+ * First, lets in only visitors with a valid invite code (see @/lib/access).
+ *
+ * Then keeps the Yahoo session complete before a page renders. Server Components
  * can read cookies but not write them, so it's done here:
  * - Refreshes the 1-hour access token when it's about to expire.
  * - Makes sure the session has its own private saved-data key (`userId`).
@@ -23,6 +26,13 @@ import {
  * back to the browser (response cookie).
  */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const open = OPEN_PATHS.includes(pathname);
+  if (!open && !accessGateDisabled() && !(await hasAccess(request.cookies.get(ACCESS_COOKIE)?.value))) {
+    return denied(request);
+  }
+  if (open || pathname.startsWith("/api/auth/")) return NextResponse.next();
+
   const value = request.cookies.get(SESSION_COOKIE)?.value;
   if (!value) return NextResponse.next();
 
@@ -47,6 +57,20 @@ export async function proxy(request: NextRequest) {
   }
 }
 
+/** The invite-code page and the route that checks codes; everything else needs a code. */
+const OPEN_PATHS = ["/access", "/api/access"];
+
+/** No valid invite code: pages go to the code form, API calls get a 401. */
+function denied(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return new NextResponse("Invite code required", { status: 401 });
+  }
+  const url = new URL("/access", request.url);
+  const next = request.nextUrl.pathname + request.nextUrl.search;
+  if (next !== "/") url.searchParams.set("next", next);
+  return NextResponse.redirect(url);
+}
+
 async function withSession(request: NextRequest, session: YahooSession) {
   const sealed = await sealSession(session);
   request.cookies.set(SESSION_COOKIE, sealed);
@@ -63,11 +87,6 @@ function signedOut(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    {
-      // Pages only, and only for visitors who have a Yahoo session cookie.
-      source: "/((?!api/auth|_next/static|_next/image|favicon.ico).*)",
-      has: [{ type: "cookie", key: "fsh_yahoo" }],
-    },
-  ],
+  // Every request except build assets, so the invite-code gate covers pages and API routes.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };
