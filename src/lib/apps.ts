@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 export type AppId =
   | "my-teams"
+  | "my-leagues"
   | "weekly-matchup"
   | "draft-prep"
   | "hall-of-fame"
@@ -38,6 +39,18 @@ export const apps: FantasyApp[] = [
       "Switch between your Yahoo teams and see each one's standing, roster, draft picks and moves.",
     tags: ["Standings", "Roster", "Draft"],
     accent: PRIMARY,
+    status: "ready",
+  },
+  {
+    id: "my-leagues",
+    name: "My Leagues",
+    shortName: "My Leagues",
+    href: "/my-leagues",
+    tagline: "Your Yahoo leagues",
+    description:
+      "See the standings and settings for each of your leagues, and open any team's profile.",
+    tags: ["Standings", "Team profiles"],
+    accent: SECONDARY,
     status: "ready",
   },
   {

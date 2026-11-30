@@ -73,21 +73,29 @@ Branch: `my-teams`, built on `ui-polish`. As of 2026-11-28.
 - **Cost:** a wrong field name shows up as missing data, not as an error, so it's easy to miss.
 - **Files:** `src/lib/yahoo/parse.ts`, `team.ts`, `src/app/api/yahoo/raw/route.ts`
 
+### 2.5 My Leagues: public profiles, separate from My Teams
+- **Decision:** other teams open in their own app, with public data only. My Teams stays private to you. Both share components; `own` switches the wording.
+- **Why:** keeping private reads out of the My Leagues loaders is safer than hiding them in the UI. `getPending` also refuses any team that isn't yours, and only moves Yahoo marks `successful` are shown.
+- **Also fixed:** My Teams only checked ownership in the header, so tabs still loaded for other teams. Every loader checks now.
+- **Cost:** profile links and tabs aren't prefetched, because a 12-team league would mean dozens of Yahoo calls. A profile's first open shows a skeleton.
+- **Files:** `src/lib/my-leagues/`, `src/components/my-leagues/`, `src/app/my-leagues/`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)
 
 ### 3.1 Save every Yahoo read
-- **Decision:** each read is saved per user in one table, `yahoo_snapshots`, keyed by the session's private key (1.4), kind and team or league key. Pages use the saved copy until it's due.
+- **Decision:** each read is saved (per user, or per league, see 3.8) in one table, `yahoo_snapshots`, keyed by the session's private key (1.4), kind and team or league key. Pages use the saved copy until it's due.
 - **Why:** before this, opening My Teams and clicking through the tabs took about 22 Yahoo calls, and revisiting a tab fetched it again.
 - **Files:** `src/lib/yahoo/snapshots.ts`, `src/lib/db.ts`, `db/schema.sql`
 
-### 3.2 Two freshness tiers
+### 3.2 Three freshness tiers
 
 | Data | Refreshes | Reason |
 |---|---|---|
-| Team list, standings, this week's opponent, league settings, team details, season stats, draft | Weekly: Monday 6:00 AM ET (Tuesday for football) | Head-to-head standings only change when a week ends; the cutoff lines up with Yahoo's week rollover. |
-| Roster, Activity | At most hourly | Injuries, lineups, moves and waiver claims change daily. |
+| Team list, this week's opponent, draft; standings and settings (head-to-head) | Weekly: Monday 6:00 AM ET (Tuesday for football) | Head-to-head standings only change when a week ends; the cutoff lines up with Yahoo's week rollover. |
+| Season stats, team details; standings and settings (points, roto) | Daily: 6:00 AM ET | These change during the week. |
+| Roster, moves, pending | At most hourly | Injuries, lineups, moves and waiver claims change daily. |
 
 The cutoff is worked out with `Intl` (no time-zone library) and was tested across both 2026 daylight-saving changes.
 
@@ -105,12 +113,19 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 - **Why:** an escape hatch for mid-week changes, such as a trade.
 
 ### 3.6 One database query per team page
-- **Decision:** the header and the tab load everything saved for the team, its league and the team list in **one** query (`scopeToTeam`).
+- **Decision:** the header and the tab load everything saved for the team, its league and the team list in **one** query (`scopeTo`).
 - **Why:** separate lookups landed at different times and made the page fill in piece by piece.
 
 ### 3.7 `db()` reads the env every time
 - **Decision:** the client is only created when `DATABASE_URL` is set, and "no database" is never cached.
 - **Why:** it used to cache "no database" if a page ran before the URL was pasted in, so nothing was saved until a full restart.
+
+### 3.8 League-wide data is shared
+- **Decision:** data every league member can see is saved once, under `user_guid = 'shared'`. Reads stay private unless they go through `sharedRead` (`team.ts`).
+- **Why:** two league mates opening the same team shouldn't each call Yahoo.
+- **Safety:** a saved row is served without Yahoo checking the viewer, so `sharedRead` first confirms through the viewer's own team list that they're in the league, taking the league from the data's key. Shared rows hold no viewer-specific fields (`isMe` was removed). Compare 1.4.
+- **Not shared yet:** team details, until raw responses for an owner and a league mate are compared.
+- **Cost:** someone who leaves a league can read its shared data until their team list refreshes (weekly).
 
 ---
 
@@ -161,9 +176,9 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 |---|---|---|---|
 | D1 | **Background requests from prefetching.** Every prefetched link is a server invocation plus a database read. | Low for one user. It grows with teams on screen and with users; it counts against Vercel and Neon free-tier limits and uses mobile data. | Watch usage after deploying. If needed, switch the home team cards to plain links, or prefetch on hover. |
 | D2 | **Weekly Yahoo burst.** The first home visit after the cutoff fetches every team's Overview in the background. | About 4 Yahoo calls per team at once. Yahoo publishes no rate limit and throttles "excessive" use. | Fine for one user. With many users, share league-wide data (D5) or stagger refreshes. |
-| D3 | **Weekly data can be a week old.** Season stats change daily in the NBA. Points and rotisserie leagues update standings daily, but the weekly tier assumes head-to-head. | Some numbers lag until Monday or a Refresh. | Make the tier depend on league type, e.g. daily for `point`/`roto` and for season stats. |
+| D3 | **Weekly data can be a week old** (head-to-head standings, team list). Season stats, team details, and points and roto standings are now daily. | Some numbers lag until Monday or a Refresh. | Accepted (3.2). |
 | D4 | **Browser copy is up to 5 minutes old,** and error states are cached for those 5 minutes too. | After a Yahoo hiccup, the error can persist while clicking around. | Refresh, sign-in and sign-out clear it. Could stop caching error results. |
-| D5 | **Snapshots are per user.** League mates in the same league each fetch the same league data. | More Yahoo calls and rows once others sign in. | Store league-wide data (settings, standings, season stats) keyed by league, not user. |
+| D5 | **Team details are still saved per user.** Other league data is now shared (3.8). | One extra Yahoo call per user, team and day. | Compare raw responses, then use `sharedRead`. |
 | D6 | **First visit after a cutoff is slow.** No scheduled refresh. | That one visit waits on Yahoo, behind placeholders. | Accepted to avoid storing Yahoo tokens (3.3). |
 | D7 | **Neon free tier scales to zero** after a period of inactivity. | The first query after idling can take noticeably longer. | Paid tier, or accept it. |
 | D8 | **Relies on newer Next 16 features and internals:** `partialPrefetching`, `use cache: private`, `instant`, `unstable_rethrow`, the prefetch abort behavior. | A Next upgrade could change behavior. | Re-check prefetching and the `rethrowNextErrors` logs after upgrades. |
@@ -174,8 +189,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 | D13 | **Invite codes have no rate limit.** `/api/access` accepts unlimited guesses. | Low: each generated code is 24 random characters, far too many to guess. | Keep codes long. Add a rate limit (for example a Vercel Firewall rule on `/api/access`) if the site gets wider use. |
 
 ## Suggested follow-ups
-1. Daily freshness for points and rotisserie leagues, and for season stats (D3).
-2. Share league-wide snapshots across users before inviting league mates (D5).
-3. Don't cache error results in the private loaders (D4).
-4. Add tests (D12).
-5. Optionally add an `.env.example` template. For now the README lists the variables directly.
+1. Confirm team details can be shared (D5).
+2. Don't cache error results in the private loaders (D4).
+3. Add tests (D12).
+4. Optionally add an `.env.example` template. For now the README lists the variables directly.

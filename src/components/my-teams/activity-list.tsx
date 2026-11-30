@@ -64,17 +64,21 @@ function TransactionItem({ t, teamKey }: { t: Transaction; teamKey: string }) {
 }
 
 export function ActivityList({
-  pending,
+  pending = [],
   history,
   teamKey,
+  own = false,
 }: {
-  pending: Transaction[];
+  /** Private: only ever passed for the user's own team */
+  pending?: Transaction[];
   history: Transaction[];
   teamKey: string;
+  /** The signed-in user's own team */
+  own?: boolean;
 }) {
   return (
     <div className="space-y-6">
-      {pending.length > 0 && (
+      {own && pending.length > 0 && (
         <Panel title="Pending" description="Waiver claims and trade offers that haven't gone through. Only you can see these.">
           <ul>
             {pending.map((t) => (

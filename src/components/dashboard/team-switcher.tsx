@@ -17,8 +17,20 @@ export type TeamOption = { id: string; name: string; league: string };
 const hrefFor = (base: string | undefined, id: string) =>
   base ? `${base}/${id}` : matchupTeamHref(id);
 
-/** Switches between the user's teams, staying on the same tab. */
-export function TeamSwitcher(props: { current: string; teams: TeamOption[]; base?: string; prefetch?: boolean }) {
+type Props = {
+  current: string;
+  teams: TeamOption[];
+  base?: string;
+  /** Load each team's page ahead of the click (once the menu is open); used by My Teams. */
+  prefetch?: boolean;
+  /** Menu heading */
+  heading?: string;
+  /** Button text; the current team's league by default */
+  label?: string;
+};
+
+/** Switches between teams (or leagues), staying on the same tab. */
+export function TeamSwitcher(props: Props) {
   const pathname = usePathname();
   const tab = pathname.slice(hrefFor(props.base, props.current).length);
   return <TeamSwitcherMenu {...props} tab={tab} />;
@@ -31,17 +43,12 @@ export function TeamSwitcherMenu({
   tab = "",
   base,
   prefetch,
-}: {
-  current: string;
-  teams: TeamOption[];
-  tab?: string;
-  base?: string;
-  /** Load each team's page ahead of the click (once the menu is open); used by My Teams. */
-  prefetch?: boolean;
-}) {
+  heading = "Your teams",
+  label,
+}: Props & { tab?: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const active = teams.find((t) => t.id === current)!;
+  const active = teams.find((t) => t.id === current);
   const id = useId();
 
   // Place the menu just under the button, kept inside the viewport.
@@ -81,10 +88,9 @@ export function TeamSwitcherMenu({
         ref={buttonRef}
         type="button"
         popoverTarget={id}
-        title="Switch team"
         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-sm text-fg-muted transition-[color,border-color,scale] duration-150 hover:border-border-strong hover:text-fg active:scale-95"
       >
-        {active.league}
+        {label ?? active?.league}
         <ChevronDownIcon className="size-3.5" />
       </button>
 
@@ -92,9 +98,9 @@ export function TeamSwitcherMenu({
         id={id}
         ref={menuRef}
         popover="auto"
-        className="fixed inset-auto m-0 w-[min(20rem,calc(100vw-2rem))] origin-top-left rounded-2xl border border-border-strong bg-surface p-2 text-fg opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-spring scale-95 open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0"
+        className="fixed inset-auto m-0 max-h-[min(28rem,60dvh)] w-[min(20rem,calc(100vw-2rem))] origin-top-left rounded-2xl overflow-y-auto border border-border-strong bg-surface p-2 text-fg opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-spring scale-95 open:scale-100 open:opacity-100 starting:open:scale-95 starting:open:opacity-0"
       >
-        <p className="px-2 pt-1 pb-2 text-xs text-fg-subtle">Your teams</p>
+        <p className="px-2 pt-1 pb-2 text-xs text-fg-subtle">{heading}</p>
         <ul className="grid gap-0.5">
           {teams.map((team) => {
             const isCurrent = team.id === current;

@@ -17,14 +17,17 @@ export function ThisWeekCard({
   week,
   opponent,
   sport,
+  own = false,
 }: {
   week: ThisWeek;
   /** The opponent's row in the league standings, for their record */
   opponent?: StandingRow;
   sport?: SportId;
+  /** The user's own team: Weekly Matchup only shows your matchups, so only yours links there */
+  own?: boolean;
 }) {
   const range = weekRangeText(week.weekStart, week.weekEnd);
-  const linked = sport !== undefined && MATCHUP_SPORTS.includes(sport);
+  const linked = own && sport !== undefined && MATCHUP_SPORTS.includes(sport);
 
   const body = (
     <>

@@ -39,7 +39,13 @@ export default function MyTeamsEntry() {
 
 /** Signed out: the sign-in prompt. Signed in: straight to your first team. */
 async function OpenFirstTeam() {
-  if (!(await getSession())) return <SignInPrompt />;
+  if (!(await getSession())) {
+    return (
+      <SignInPrompt title="Sign in to see your teams">
+        My Teams shows the standing, roster, draft and moves for each team on your Yahoo account.
+      </SignInPrompt>
+    );
+  }
 
   let teams: YahooTeam[];
   try {
