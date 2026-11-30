@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DataAge } from "@/components/my-teams/data-age";
 import { SeasonStats } from "@/components/my-teams/season-stats";
 import { Standings } from "@/components/my-teams/standings";
 import { LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
-import { LeagueFacts, TeamStatus } from "@/components/my-teams/team-info";
+import { TeamStatus } from "@/components/my-teams/team-info";
 import { ThisWeekCard } from "@/components/my-teams/this-week-card";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadOverview } from "@/lib/my-teams/loaders";
@@ -34,8 +34,9 @@ async function Overview({ params }: { params: TeamParams }) {
   const { slug, teamKey, leagueKey } = await keysFromParams(params);
   const result = await loadOverview(teamKey, leagueKey);
   if (result.status === "signed-out") redirect("/my-teams");
+  if (result.status === "not-found") notFound();
   if (result.status === "error") return <LoadError problem={result.problem} what="this team" />;
-  const { league, details, season, thisWeek } = result.data;
+  const { league, details, season, thisWeek, myTeamKeys } = result.data;
 
   return (
     <>
@@ -45,18 +46,16 @@ async function Overview({ params }: { params: TeamParams }) {
             week={thisWeek}
             opponent={league.standings.find((r) => r.teamKey === thisWeek.opponent.teamKey)}
             sport={league.sport}
+            own
           />
         )}
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2">
-            <Standings league={league} teamKey={teamKey} />
+            <Standings league={league} teamKey={teamKey} myTeamKeys={myTeamKeys} />
           </div>
-          <div className="space-y-6">
-            <TeamStatus details={details} league={league} />
-            <LeagueFacts league={league} />
-          </div>
+          <TeamStatus details={details} league={league} own />
         </div>
-        {season && <SeasonStats stats={season} points={isPointsLeague(league)} />}
+        {season && <SeasonStats stats={season} points={isPointsLeague(league)} own />}
       </div>
       <DataAge slug={slug} fetchedAt={result.fetchedAt} />
     </>

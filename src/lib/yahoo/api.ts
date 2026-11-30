@@ -5,7 +5,7 @@
  */
 import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
-import { yahooGet } from "./client";
+import { NoAccessError, yahooGet } from "./client";
 import { fields, list, num, str } from "./parse";
 import { cached } from "./snapshots";
 import { rethrowNextErrors } from "@/lib/next-errors";
@@ -139,3 +139,15 @@ export const getMyTeams = cache(() =>
     fetchMyTeams,
   ),
 );
+
+/** Throws NoAccessError unless the signed-in user has a team in this league. */
+export async function assertInLeague(leagueKey: string) {
+  const teams = await getMyTeams();
+  if (!teams.some((t) => t.leagueKey === leagueKey)) throw new NoAccessError();
+}
+
+/** Throws NoAccessError unless this is the signed-in user's own team. */
+export async function assertMyTeam(teamKey: string) {
+  const teams = await getMyTeams();
+  if (!teams.some((t) => t.teamKey === teamKey)) throw new NoAccessError();
+}

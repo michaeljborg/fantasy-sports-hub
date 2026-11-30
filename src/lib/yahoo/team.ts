@@ -1,5 +1,5 @@
 /**
- * Reads for one team and its league, used by the My Teams app. Read-only.
+ * Reads for a team and its league, used by My Teams and My Leagues. Read-only.
  *
  * Yahoo's docs only show 2019 XML samples, so every field is optional and
  * parsed defensively. Use /api/yahoo/raw in dev to check real responses.
@@ -8,10 +8,10 @@
  */
 import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
-import { SPORT_BY_GAME_CODE } from "./api";
-import { YahooApiError, yahooGet } from "./client";
+import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
+import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
-import { cached } from "./snapshots";
+import { cached, type Options } from "./snapshots";
 
 type Obj = Record<string, unknown>;
 export type Record3 = { w: number; l: number; t: number };
@@ -201,15 +201,16 @@ const statsOf = (node: unknown) =>
       .filter(([id]) => id),
   );
 
-const getLeagueTeamTotals = cache(async (leagueKey: string) => {
+/** Every team's totals, by team key. */
+async function fetchLeagueTotals(leagueKey: string): Promise<Record<string, TeamTotals>> {
   const content = await yahooGet(`/league/${leagueKey}/teams/stats`);
-  const totals = new Map<string, TeamTotals>();
+  const totals: Record<string, TeamTotals> = {};
   for (const team of list(fields(content.league).teams, "team").map(fields)) {
     const key = str(team.team_key);
-    if (key) totals.set(key, { stats: statsOf(team.team_stats), points: num(fields(team.team_points).total) });
+    if (key) totals[key] = { stats: statsOf(team.team_stats), points: num(fields(team.team_points).total) };
   }
   return totals;
-});
+}
 
 /** Standard competition ranking (1, 2, 2, 4) among the values that parse as numbers. */
 function rankOf(mine: number | undefined, all: number[], higherIsBetter: boolean) {
@@ -217,11 +218,14 @@ function rankOf(mine: number | undefined, all: number[], higherIsBetter: boolean
   return 1 + all.filter((v) => (higherIsBetter ? v > mine : v < mine)).length;
 }
 
-async function computeSeasonStats(league: LeagueInfo, teamKey: string): Promise<SeasonStats> {
-  const totals = await getLeagueTeamTotals(league.leagueKey);
-  const mine = totals.get(teamKey);
-  const others = [...totals.values()];
-  const of = totals.size;
+function computeSeasonStats(
+  league: LeagueInfo,
+  totals: Record<string, TeamTotals>,
+  teamKey: string,
+): SeasonStats {
+  const mine: TeamTotals | undefined = totals[teamKey];
+  const others = Object.values(totals);
+  const of = others.length;
 
   const categories = league.categories
     .filter((c) => mine?.stats[c.id] !== undefined)
@@ -259,7 +263,7 @@ export type TeamDetails = {
   draftPosition?: number;
   draftGrade?: string;
   draftRecapUrl?: string;
-  managers: { name: string; isCommissioner: boolean; isMe: boolean }[];
+  managers: { name: string; isCommissioner: boolean }[];
 };
 
 async function fetchTeamDetails(teamKey: string): Promise<TeamDetails> {
@@ -285,7 +289,6 @@ async function fetchTeamDetails(teamKey: string): Promise<TeamDetails> {
       .map((m) => ({
         name: str(m.nickname) ?? "",
         isCommissioner: flag(m.is_commissioner),
-        isMe: flag(m.is_current_login),
       }))
       .filter((m) => m.name),
   };
@@ -499,74 +502,115 @@ async function transactions(path: string) {
   return list(fields(content.league).transactions, "transaction").map(parseTransaction);
 }
 
-export type TeamActivity = { pending: Transaction[]; history: Transaction[] };
+/**
+ * Completed adds, drops and trades; everyone in the league can see these. Only
+ * transactions Yahoo marks "successful" are kept, so nothing still pending can
+ * show up on another team's page.
+ */
+async function fetchMoves(teamKey: string, leagueKey: string): Promise<Transaction[]> {
+  const path = `/league/${leagueKey}/transactions;types=add,drop,trade`;
+  const history = await transactions(`${path};team_key=${teamKey}`).catch((error) => {
+    // If Yahoo rejects the team filter, read the league feed and filter here.
+    if (error instanceof YahooApiError) return transactions(path);
+    throw error;
+  });
+  return history
+    .filter((t) => t.status === "successful" && involves(t, teamKey))
+    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+    .slice(0, 50);
+}
 
-async function fetchActivity(teamKey: string, leagueKey: string): Promise<TeamActivity> {
-  const base = `/league/${leagueKey}/transactions`;
-  const [history, pending] = await Promise.all([
-    transactions(`${base};types=add,drop,trade;team_key=${teamKey}`).catch((error) => {
-      // If Yahoo rejects the team filter, read the league feed and filter here.
-      if (error instanceof YahooApiError) return transactions(`${base};types=add,drop,trade`);
-      throw error;
-    }),
-    // Pending claims and offers are only visible to the team itself; optional.
-    transactions(`${base};types=waiver,pending_trade;team_key=${teamKey}`).catch((error) => {
+/** Waiver claims and trade offers that haven't gone through: private to the team. */
+async function fetchPending(teamKey: string, leagueKey: string): Promise<Transaction[]> {
+  return transactions(`/league/${leagueKey}/transactions;types=waiver,pending_trade;team_key=${teamKey}`).catch(
+    (error) => {
+      // Optional: the moves still show if Yahoo rejects this.
       if (error instanceof YahooApiError) return [];
       throw error;
-    }),
-  ]);
-
-  return {
-    pending,
-    history: history
-      .filter((t) => involves(t, teamKey))
-      .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
-      .slice(0, 50),
-  };
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
-// Public reads: saved in the database and refreshed weekly or hourly
+// Public reads: saved in the database and refreshed weekly, daily or hourly
 // (see ./snapshots). React cache() dedupes repeat calls within one render.
 // ---------------------------------------------------------------------------
 
-/** Settings and standings. Weekly; the sport comes from the saved league itself. */
+/**
+ * A read only league members may see. The league comes from the key itself, so
+ * the check can't be made against a different league than the data's.
+ */
+async function leagueRead<T>(opts: Options<T>, fetcher: () => Promise<T>): Promise<T> {
+  const leagueKey = /^\d+\.l\.\d+(?=$|[.:])/.exec(opts.key)?.[0];
+  if (!leagueKey) throw new NoAccessError();
+  await assertInLeague(leagueKey);
+  return cached(opts, fetcher);
+}
+
+/**
+ * A leagueRead saved once for the whole league. The only place that may set
+ * `shared`. The data must look the same to every member: nothing private, and
+ * no fields about whoever fetched it (e.g. `is_current_login`).
+ */
+const sharedRead = <T>(opts: Omit<Options<T>, "shared">, fetcher: () => Promise<T>) =>
+  leagueRead({ ...opts, shared: true }, fetcher);
+
+/** Settings and standings. Weekly, or daily when standings move daily (points and roto leagues). */
 export const getLeague = cache((leagueKey: string) =>
-  cached({ kind: "league", key: leagueKey, tier: "weekly", sportOf: (l: LeagueInfo) => l.sport }, () =>
-    fetchLeague(leagueKey),
+  sharedRead(
+    {
+      kind: "league",
+      key: leagueKey,
+      tier: (l: LeagueInfo) => (isHeadToHead(l) ? "weekly" : "daily"),
+      sportOf: (l: LeagueInfo) => l.sport,
+    },
+    () => fetchLeague(leagueKey),
   ),
 );
 
-/** Season totals and league rank per category. Weekly. */
-export const getSeasonStats = cache((league: LeagueInfo, teamKey: string) =>
-  cached({ kind: "season-stats", key: teamKey, tier: "weekly", sport: league.sport }, () =>
-    computeSeasonStats(league, teamKey),
-  ),
+/** Every team's season totals, saved once per league. Daily. */
+const getLeagueTotals = cache((leagueKey: string) =>
+  sharedRead({ kind: "league-totals", key: leagueKey, tier: "daily" }, () => fetchLeagueTotals(leagueKey)),
 );
 
-/** Waivers, moves, draft grade, managers. Weekly. */
-export const getTeamDetails = cache((teamKey: string, sport?: SportId) =>
-  cached({ kind: "team-details", key: teamKey, tier: "weekly", sport }, () => fetchTeamDetails(teamKey)),
+/** One team's season totals and league rank per category. */
+export async function getSeasonStats(league: LeagueInfo, teamKey: string): Promise<SeasonStats> {
+  return computeSeasonStats(league, await getLeagueTotals(league.leagueKey), teamKey);
+}
+
+/**
+ * Waivers, moves, draft grade, managers. Daily. Saved per user, not shared: it's
+ * not confirmed that Yahoo returns the same fields (draft grade, recap link) to
+ * the owner and to league mates.
+ */
+export const getTeamDetails = cache((teamKey: string) =>
+  leagueRead({ kind: "team-details", key: teamKey, tier: "daily" }, () => fetchTeamDetails(teamKey)),
 );
 
 /** This week's opponent. Weekly, keyed by week. */
 export const getThisWeek = cache((teamKey: string, week: number, sport?: SportId) =>
-  cached({ kind: "this-week", key: `${teamKey}:w${week}`, tier: "weekly", sport }, () =>
+  sharedRead({ kind: "this-week", key: `${teamKey}:w${week}`, tier: "weekly", sport }, () =>
     fetchThisWeek(teamKey, week),
   ),
 );
 
 /** Draft picks with player names. Weekly (they never change after the draft). */
 export const getDraft = cache((teamKey: string, leagueKey: string, sport?: SportId) =>
-  cached({ kind: "draft", key: teamKey, tier: "weekly", sport }, () => fetchDraft(teamKey, leagueKey)),
+  sharedRead({ kind: "draft", key: teamKey, tier: "weekly", sport }, () => fetchDraft(teamKey, leagueKey)),
 );
 
 /** Roster, injuries and season stats. Hourly: injuries and lineups change daily. */
 export const getRoster = cache((teamKey: string) =>
-  cached({ kind: "roster", key: teamKey, tier: "hourly" }, () => fetchRoster(teamKey)),
+  sharedRead({ kind: "roster", key: teamKey, tier: "hourly" }, () => fetchRoster(teamKey)),
 );
 
-/** Moves and pending claims or offers. Hourly. */
-export const getActivity = cache((teamKey: string, leagueKey: string) =>
-  cached({ kind: "activity", key: teamKey, tier: "hourly" }, () => fetchActivity(teamKey, leagueKey)),
+/** Completed adds, drops and trades. Hourly. */
+export const getMoves = cache((teamKey: string, leagueKey: string) =>
+  sharedRead({ kind: "moves", key: teamKey, tier: "hourly" }, () => fetchMoves(teamKey, leagueKey)),
 );
+
+/** PRIVATE: your own team's pending claims and offers. Hourly, saved per user, refused for any other team. */
+export const getPending = cache(async (teamKey: string, leagueKey: string) => {
+  await assertMyTeam(teamKey);
+  return cached({ kind: "pending", key: teamKey, tier: "hourly" }, () => fetchPending(teamKey, leagueKey));
+});

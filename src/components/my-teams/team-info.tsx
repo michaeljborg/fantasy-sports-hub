@@ -21,13 +21,21 @@ function Facts({ rows }: { rows: Row[] }) {
   );
 }
 
-export function TeamStatus({ details, league }: { details: TeamDetails; league: LeagueInfo }) {
+export function TeamStatus({
+  details,
+  league,
+  own = false,
+}: {
+  details: TeamDetails;
+  league: LeagueInfo;
+  /** The signed-in user's own team */
+  own?: boolean;
+}) {
   const adds = details.rosterAdds;
-  const coManagers = details.managers.filter((m) => !m.isMe);
-  const commissioner = details.managers.some((m) => m.isMe && m.isCommissioner);
+  const commissioners = details.managers.filter((m) => m.isCommissioner);
 
   return (
-    <Panel title="Your team">
+    <Panel title={own ? "Your team" : "Team"}>
       <Facts
         rows={[
           { label: "Waiver priority", value: details.waiverPriority && ordinal(details.waiverPriority) },
@@ -61,8 +69,11 @@ export function TeamStatus({ details, league }: { details: TeamDetails; league: 
               </span>
             ),
           },
-          { label: "Co-managers", value: coManagers.map((m) => m.name).join(", ") },
-          { label: "Commissioner", value: commissioner ? "You" : undefined },
+          {
+            label: details.managers.length > 1 ? "Managers" : "Manager",
+            value: details.managers.map((m) => m.name).join(", "),
+          },
+          { label: "Commissioner", value: commissioners.map((m) => m.name).join(", ") },
         ]}
       />
     </Panel>

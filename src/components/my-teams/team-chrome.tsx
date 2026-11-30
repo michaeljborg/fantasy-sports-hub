@@ -20,20 +20,61 @@ import { notFound, redirect } from "next/navigation";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadTeamHeader } from "@/lib/my-teams/loaders";
 import { MY_TEAMS_BASE, sectionHref, sections } from "@/lib/my-teams/sections";
+import { leagueHref } from "@/lib/my-leagues/sections";
 import { teamSlug } from "@/lib/my-teams/slug";
-import { NAV_BACK } from "@/lib/navigation";
+import { NAV_BACK, NAV_FORWARD } from "@/lib/navigation";
 import { LoadError } from "./states";
 
-export function BackLink() {
+export function BackLink({ href = "/", label = "All apps" }: { href?: string; label?: string }) {
   return (
     <Link
-      href="/"
+      href={href}
       transitionTypes={NAV_BACK}
       className="group inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-sm font-medium text-fg-muted transition-[color,scale] duration-150 hover:text-fg active:scale-95"
     >
       <ArrowLeftIcon className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
-      All apps
+      {label}
     </Link>
+  );
+}
+
+/** The header's frame: logo, small line, name and a row of details. */
+export function HeaderFrame({
+  logo,
+  eyebrow,
+  title,
+  children,
+}: {
+  logo: React.ReactNode;
+  eyebrow: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <header className="mt-5 flex min-w-0 items-center gap-4 motion-safe:animate-fade-in">
+      {logo}
+      <div className="min-w-0">
+        <p className="flex h-5 items-center gap-1.5 text-sm text-fg-muted">{eyebrow}</p>
+        <h1 className="mt-0.5 truncate font-display text-4xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">
+          {title}
+        </h1>
+        <div className="mt-2 flex min-h-[30px] flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
+          {children}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+const headerLink =
+  "inline-flex items-center gap-1 font-medium text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline";
+
+export function YahooLink({ href }: { href: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={headerLink}>
+      View on Yahoo
+      <ArrowUpRightIcon className="size-3.5" />
+    </a>
   );
 }
 
@@ -49,53 +90,41 @@ export async function TeamHeader({ params }: { params: TeamParams }) {
     );
   }
   // Only your own teams can be opened.
-  if (!result.data) notFound();
+  if (result.status === "not-found") notFound();
 
   const { team, teams } = result.data;
   const options = teams.map((t) => ({ id: teamSlug(t.teamKey), name: t.teamName, league: t.leagueName }));
 
   return (
-    <header className="mt-5 flex min-w-0 items-center gap-4 motion-safe:animate-fade-in">
-      <TeamLogo name={team.teamName} url={team.logoUrl} size="lg" />
-      <div className="min-w-0">
-        <p className="flex h-5 items-center gap-1.5 text-sm text-fg-muted">
+    <HeaderFrame
+      logo={<TeamLogo name={team.teamName} url={team.logoUrl} size="lg" />}
+      eyebrow={
+        <>
           <SportIcon sport={team.sport} className="size-4 text-fg" />
           {SPORT_LABEL[team.sport]}, {team.season} season
-        </p>
-        <h1 className="mt-0.5 truncate font-display text-4xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">
-          {team.teamName}
-        </h1>
-        <div className="mt-2 flex min-h-[30px] flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
-          {options.length > 1 ? (
-            <Suspense
-              fallback={<TeamSwitcherMenu current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />}
-            >
-              <TeamSwitcher current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />
-            </Suspense>
-          ) : (
-            <span>{team.leagueName}</span>
-          )}
-          {team.record && <span className="font-medium text-fg tabular-nums">{recordText(team.record)}</span>}
-          {team.rank && (
-            <span>
-              {ordinal(team.rank)}
-              {team.leagueSize ? ` of ${team.leagueSize}` : ""}
-            </span>
-          )}
-          {team.teamUrl && (
-            <a
-              href={team.teamUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
-            >
-              View on Yahoo
-              <ArrowUpRightIcon className="size-3.5" />
-            </a>
-          )}
-        </div>
-      </div>
-    </header>
+        </>
+      }
+      title={team.teamName}
+    >
+      {options.length > 1 ? (
+        <Suspense fallback={<TeamSwitcherMenu current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />}>
+          <TeamSwitcher current={slug} teams={options} base={MY_TEAMS_BASE} prefetch />
+        </Suspense>
+      ) : (
+        <span>{team.leagueName}</span>
+      )}
+      {team.record && <span className="font-medium text-fg tabular-nums">{recordText(team.record)}</span>}
+      {team.rank && (
+        <span>
+          {ordinal(team.rank)}
+          {team.leagueSize ? ` of ${team.leagueSize}` : ""}
+        </span>
+      )}
+      <Link href={leagueHref(leagueKey)} transitionTypes={NAV_FORWARD} className={headerLink}>
+        View league
+      </Link>
+      {team.teamUrl && <YahooLink href={team.teamUrl} />}
+    </HeaderFrame>
   );
 }
 

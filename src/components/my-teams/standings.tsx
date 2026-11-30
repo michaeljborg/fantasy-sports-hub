@@ -1,8 +1,12 @@
+import Link from "next/link";
 import { Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { ordinal } from "@/lib/fantasy/format";
 import { pctText, pointsText, recordText } from "@/lib/my-teams/format";
-import { cn } from "@/lib/navigation";
+import { profileHref } from "@/lib/my-leagues/sections";
+import { teamHref } from "@/lib/my-teams/sections";
+import { teamSlug } from "@/lib/my-teams/slug";
+import { cn, NAV_FORWARD } from "@/lib/navigation";
 import type { LeagueInfo, StandingRow } from "@/lib/yahoo/team";
 
 function Tile({ label, value, detail }: { label: string; value: React.ReactNode; detail?: React.ReactNode }) {
@@ -15,8 +19,20 @@ function Tile({ label, value, detail }: { label: string; value: React.ReactNode;
   );
 }
 
-/** This team's standing as tiles, then the whole league table. */
-export function Standings({ league, teamKey }: { league: LeagueInfo; teamKey: string }) {
+/**
+ * The league table, after one team's standing as tiles (if `teamKey` is given).
+ * Teams link to their profile in My Leagues; your own link to My Teams.
+ */
+export function Standings({
+  league,
+  teamKey,
+  myTeamKeys,
+}: {
+  league: LeagueInfo;
+  /** The team the page is about; its row is highlighted and isn't a link */
+  teamKey?: string;
+  myTeamKeys: string[];
+}) {
   const me = league.standings.find((r) => r.teamKey === teamKey);
   const playoffTeams = league.settings.usesPlayoff ? league.settings.numPlayoffTeams : undefined;
 
@@ -45,7 +61,12 @@ export function Standings({ league, teamKey }: { league: LeagueInfo; teamKey: st
           />
         </div>
       )}
-      <StandingsTable rows={league.standings} teamKey={teamKey} playoffTeams={playoffTeams} />
+      <StandingsTable
+        rows={league.standings}
+        teamKey={teamKey}
+        myTeamKeys={myTeamKeys}
+        playoffTeams={playoffTeams}
+      />
     </Panel>
   );
 }
@@ -53,10 +74,12 @@ export function Standings({ league, teamKey }: { league: LeagueInfo; teamKey: st
 function StandingsTable({
   rows,
   teamKey,
+  myTeamKeys,
   playoffTeams,
 }: {
   rows: StandingRow[];
-  teamKey: string;
+  teamKey?: string;
+  myTeamKeys: string[];
   playoffTeams?: number;
 }) {
   if (!rows.length) return null;
@@ -78,15 +101,18 @@ function StandingsTable({
         </thead>
         <tbody>
           {rows.map((row, i) => {
-            const mine = row.teamKey === teamKey;
+            const current = row.teamKey === teamKey;
+            const yours = myTeamKeys.includes(row.teamKey);
+            // On the league page, with no current team, yours is the highlighted row.
+            const highlight = teamKey ? current : yours;
             const cutoff = playoffTeams !== undefined && i === playoffTeams - 1 && i < rows.length - 1;
             return (
               <tr
                 key={row.teamKey}
-                aria-current={mine ? "true" : undefined}
+                aria-current={current ? "true" : undefined}
                 className={cn(
                   "border-t border-border",
-                  mine && "bg-surface-muted font-semibold",
+                  highlight && "bg-surface-muted font-semibold",
                   cutoff && "border-b border-b-fg/30 border-dashed",
                 )}
               >
@@ -95,7 +121,18 @@ function StandingsTable({
                   <span className="flex min-w-0 items-center gap-2.5">
                     <TeamLogo name={row.name} url={row.logoUrl} size="sm" />
                     <span className="min-w-0">
-                      <span className="block truncate">{row.name}</span>
+                      {current ? (
+                        <span className="block truncate">{row.name}</span>
+                      ) : (
+                        // No prefetch={true}: loading every team ahead would be dozens of Yahoo calls.
+                        <Link
+                          href={yours ? teamHref(teamSlug(row.teamKey)) : profileHref(row.teamKey)}
+                          transitionTypes={NAV_FORWARD}
+                          className="block truncate underline-offset-4 hover:underline"
+                        >
+                          {row.name}
+                        </Link>
+                      )}
                       {row.manager && (
                         <span className="block truncate text-xs font-normal text-fg-subtle">{row.manager}</span>
                       )}

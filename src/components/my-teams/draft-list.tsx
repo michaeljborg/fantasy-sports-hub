@@ -1,25 +1,72 @@
 import { Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { cn } from "@/lib/navigation";
-import type { DraftPick } from "@/lib/yahoo/team";
+import { ordinal } from "@/lib/fantasy/format";
+import type { DraftPick, LeagueInfo, TeamDetails } from "@/lib/yahoo/team";
+import { Empty } from "./states";
+
+/** The Draft tab: the picks, or a note when there are none. */
+export function DraftTab({
+  league,
+  details,
+  picks,
+  rosterKeys,
+  own = false,
+}: {
+  league: LeagueInfo;
+  details: TeamDetails;
+  picks: DraftPick[];
+  rosterKeys: string[];
+  /** The signed-in user's own team */
+  own?: boolean;
+}) {
+  if (!picks.length) {
+    return league.draftStatus === "postdraft" ? (
+      <Empty title="No draft picks">Yahoo has no draft picks for this team.</Empty>
+    ) : (
+      <Empty title="Draft hasn't happened yet">
+        {own ? "Your picks" : "This team's picks"} will show up here after {own ? "your" : "the"} league drafts.
+      </Empty>
+    );
+  }
+
+  const summary = [
+    details.draftPosition && `Drafted ${ordinal(details.draftPosition)}`,
+    details.draftGrade && `grade ${details.draftGrade}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <DraftList
+      picks={picks}
+      rosterKeys={new Set(rosterKeys)}
+      auction={league.settings.isAuction}
+      summary={summary || undefined}
+      own={own}
+    />
+  );
+}
 
 /** The team's draft picks, marked by whether each player is still on the roster. */
-export function DraftList({
+function DraftList({
   picks,
   rosterKeys,
   auction,
   summary,
+  own,
 }: {
   picks: DraftPick[];
   rosterKeys: Set<string>;
   auction: boolean;
   summary?: string;
+  own: boolean;
 }) {
   const kept = picks.filter((p) => rosterKeys.has(p.playerKey)).length;
   return (
     <Panel
       title="Draft picks"
-      description={[summary, `${kept} of ${picks.length} still on your roster`].filter(Boolean).join(". ") + "."}
+      description={[summary, `${kept} of ${picks.length} still on ${own ? "your" : "the"} roster`].filter(Boolean).join(". ") + "."}
     >
       <div className="-mx-2 overflow-x-auto">
         <table className="w-full text-sm">
