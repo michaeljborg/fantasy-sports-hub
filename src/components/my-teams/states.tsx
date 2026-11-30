@@ -10,10 +10,10 @@ function Box({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
-export function SignInPrompt() {
+export function SignInPrompt({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Box title="Sign in to see your teams">
-      <p>My Teams shows the standing, roster, draft and moves for each team on your Yahoo account.</p>
+    <Box title={title}>
+      <p>{children}</p>
       <SignInButton />
     </Box>
   );

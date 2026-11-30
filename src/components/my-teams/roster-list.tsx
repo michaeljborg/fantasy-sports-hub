@@ -2,7 +2,8 @@ import { Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { pointsText } from "@/lib/my-teams/format";
 import { cn } from "@/lib/navigation";
-import type { RosterPlayer, StatCategory } from "@/lib/yahoo/team";
+import { isPointsLeague, type LeagueInfo, type RosterPlayer, type StatCategory } from "@/lib/yahoo/team";
+import { Empty } from "./states";
 
 const OUT = new Set(["O", "INJ", "IL", "IL+", "IR", "IR-LT", "IR-NR", "NA", "SUSP", "PUP-P", "PUP-R", "NFI-R"]);
 
@@ -38,8 +39,21 @@ const GROUPS = [
 
 const POSITION_TYPE_LABEL: Record<string, string> = { P: "Skaters", G: "Goalies" };
 
+/** The Roster tab: the list, or a note before the draft. */
+export function RosterTab({ league, players }: { league: LeagueInfo; players: RosterPlayer[] }) {
+  if (!players.length) return <Empty title="No players yet">The roster fills in after the draft.</Empty>;
+  return (
+    <RosterList
+      players={players}
+      categories={league.categories}
+      points={isPointsLeague(league)}
+      sport={league.sport}
+    />
+  );
+}
+
 /** The roster grouped by slot, each with season stats for the league's scoring categories. */
-export function RosterList({
+function RosterList({
   players,
   categories,
   points,

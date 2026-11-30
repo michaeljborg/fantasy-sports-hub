@@ -13,6 +13,14 @@ export class YahooAuthError extends Error {
   }
 }
 
+/** The team isn't yours, or you have no team in the league. */
+export class NoAccessError extends Error {
+  constructor(message = "Not one of your teams or leagues") {
+    super(message);
+    this.name = "NoAccessError";
+  }
+}
+
 export class YahooApiError extends Error {
   constructor(
     message: string,
