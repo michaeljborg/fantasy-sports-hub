@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityList } from "@/components/my-teams/activity-list";
 import { DataAge } from "@/components/my-teams/data-age";
@@ -25,11 +25,12 @@ async function Activity({ params }: { params: TeamParams }) {
   const { slug, teamKey, leagueKey } = await keysFromParams(params);
   const result = await loadActivity(teamKey, leagueKey);
   if (result.status === "signed-out") redirect("/my-teams");
+  if (result.status === "not-found") notFound();
   if (result.status === "error") return <LoadError problem={result.problem} what="your team's moves" />;
 
   return (
     <>
-      <ActivityList pending={result.data.pending} history={result.data.history} teamKey={teamKey} />
+      <ActivityList pending={result.data.pending} history={result.data.history} teamKey={teamKey} own />
       <DataAge slug={slug} fetchedAt={result.fetchedAt} />
     </>
   );

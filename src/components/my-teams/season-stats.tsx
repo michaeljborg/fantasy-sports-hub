@@ -5,7 +5,16 @@ import { cn } from "@/lib/navigation";
 import type { SeasonStats as Stats } from "@/lib/yahoo/team";
 
 /** Season totals per scoring category, with the team's rank in the league for each. */
-export function SeasonStats({ stats, points }: { stats: Stats; points: boolean }) {
+export function SeasonStats({
+  stats,
+  points,
+  own = false,
+}: {
+  stats: Stats;
+  points: boolean;
+  /** The signed-in user's own team */
+  own?: boolean;
+}) {
   if (points) {
     if (stats.points === undefined) return null;
     return (
@@ -22,7 +31,10 @@ export function SeasonStats({ stats, points }: { stats: Stats; points: boolean }
 
   if (!stats.categories.length) return null;
   return (
-    <Panel title="Season stats" description="Season totals, and where you rank in the league in each category.">
+    <Panel
+      title="Season stats"
+      description={`Season totals, and where ${own ? "you rank" : "this team ranks"} in the league in each category.`}
+    >
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {stats.categories.map(({ category, value, rank, of }) => (
           <li key={category.id} title={category.name} className="rounded-xl bg-surface-muted/60 px-4 py-3">
