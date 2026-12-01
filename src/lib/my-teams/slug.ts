@@ -31,8 +31,3 @@ export function leagueKeyFromSlug(slug: string) {
 export function teamNumberOf(teamKey: string) {
   return teamKey.slice(teamKey.lastIndexOf(".") + 1);
 }
-
-/** "466.l.12345.t.3" -> "466.l.12345" */
-export function leagueKeyOf(teamKey: string) {
-  return teamKey.replace(/\.t\.\d+$/, "");
-}
