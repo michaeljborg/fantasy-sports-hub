@@ -6,6 +6,7 @@
 import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
 import { NoAccessError, yahooGet } from "./client";
+import { leagueKeyOf } from "./keys";
 import { fields, list, num, str } from "./parse";
 import { cached } from "./snapshots";
 import { rethrowNextErrors } from "@/lib/next-errors";
@@ -64,8 +65,6 @@ async function getStandings(teamKeys: string[]): Promise<Map<string, Standing>> 
   }
   return standings;
 }
-
-const leagueKeyOf = (teamKey: string) => teamKey.replace(/\.t\.\d+$/, "");
 
 /** Each `game` in a user's games collection, with its metadata and sub-collection. */
 function userGames(content: Record<string, unknown>) {

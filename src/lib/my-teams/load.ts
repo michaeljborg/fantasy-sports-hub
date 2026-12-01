@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { leagueKeyOf, teamKeyFromSlug } from "./slug";
+import { leagueKeyOf } from "@/lib/yahoo/keys";
+import { teamKeyFromSlug } from "./slug";
 
 export type TeamParams = Promise<{ team: string }>;
 

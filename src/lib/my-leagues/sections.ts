@@ -1,4 +1,5 @@
-import { leagueKeyOf, leagueSlug, teamNumberOf } from "@/lib/my-teams/slug";
+import { leagueSlug, teamNumberOf } from "@/lib/my-teams/slug";
+import { leagueKeyOf } from "@/lib/yahoo/keys";
 import { sections, type SectionId } from "@/lib/my-teams/sections";
 
 export const MY_LEAGUES_BASE = "/my-leagues";

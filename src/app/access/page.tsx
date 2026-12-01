@@ -44,7 +44,7 @@ function CodeForm({ next, error }: { next: string; error: boolean }) {
         className="rounded-full border border-border-strong bg-bg px-5 py-2.5 text-center text-sm outline-none focus-visible:border-brand"
       />
       {error && (
-        <p id="code-error" role="alert" className="text-sm text-red-500">
+        <p id="code-error" role="alert" className="text-sm text-danger">
           That code isn&apos;t valid.
         </p>
       )}
