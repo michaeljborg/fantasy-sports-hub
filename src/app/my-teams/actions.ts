@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { leagueKeyFromSlug, leagueKeyOf, teamKeyFromSlug } from "@/lib/my-teams/slug";
+import { leagueKeyFromSlug, teamKeyFromSlug } from "@/lib/my-teams/slug";
 import { assertInLeague } from "@/lib/yahoo/api";
 import { NoAccessError } from "@/lib/yahoo/client";
+import { leagueKeyOf } from "@/lib/yahoo/keys";
 import { getSession } from "@/lib/yahoo/session";
 import { clearSnapshots } from "@/lib/yahoo/snapshots";
 
