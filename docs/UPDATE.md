@@ -1,6 +1,8 @@
 # Session update: Weekly Matchup Dashboard
 
-Changes made in this session. All dashboard data is placeholder (fictional players and teams) until the Yahoo scraper exists. Nothing has been committed yet.
+> **Historical note:** a record of one earlier session, not current documentation. See the [README](../README.md) for the app as it is now.
+
+Changes made in that session. All Weekly Matchup data is placeholder (fictional players and teams).
 
 ## 1. Windows performance (no code changes)
 

@@ -1,6 +1,6 @@
 # Fantasy Sports Hub
 
-Fantasy sports tools for your Yahoo leagues. Sign in with Yahoo to see your basketball, football and hockey teams.
+Fantasy sports tools for your Yahoo leagues. Sign in with Yahoo to see your basketball, football and hockey teams and leagues.
 
 The site is invite-only: every page needs a personal invite code. See [INVITES.md](docs/INVITES.md) for how to enter a code, and how to add or remove people.
 
@@ -16,13 +16,13 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 | Draft Prep | Built, mock data |
 | Hall of Fame, Trades & Injury Alerts, Playoff Odds, Trade Analyzer | Placeholders |
 
-**My Teams** (`/my-teams/<team>`) switches between your Yahoo teams, with four tabs:
-- **Overview:** this week's opponent (links to Weekly Matchup), standings (each team links to its profile), team status and season stats
+**My Teams** (`/my-teams/<team>`) switches between your Yahoo teams. **View league** opens the team's league in My Leagues. It has four tabs:
+- **Overview:** this week's opponent (links to Weekly Matchup for basketball), standings (each team links to its profile), team status and season stats
 - **Roster:** players by slot, with injury status and season stats
 - **Draft:** your picks, and whether each player is still on your roster
 - **Activity:** pending claims and offers, plus your adds, drops and trades
 
-**My Leagues** (`/my-leagues/<league>`) shows a league's standings and settings. Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams.
+**My Leagues** (`/my-leagues/<league>`) shows a league's standings and settings. Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
 ## Setup
 
@@ -117,13 +117,14 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
 - **Private:** your team list and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
 
-- **One query per page:** each team page reads everything it needs in a single database query.
-- **Refresh button:** each tab shows when its data was fetched, plus **Refresh** to fetch it again now. Refreshing shared data updates it for the whole league; shared copies under 5 minutes old are kept.
+- **One query per page:** each team or league page reads everything it needs in a single database query.
+- **Refresh button:** each tab and league page shows when its data was fetched, plus **Refresh** to fetch it again now. Refreshing shared data updates it for the whole league; shared copies under 5 minutes old are kept.
 - **Fallback:** if Yahoo fails, the last saved copy is shown instead of an error.
 - **Loaded ahead:**
   - The home page's team list and each My Teams page use `'use cache: private'` loaders (`yahoo-account.tsx`, `src/lib/my-teams/loaders.ts`). Your browser keeps the result for 5 minutes.
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
-  - Together, opening a team or switching tabs is usually instant.
+  - Together, opening a team or switching tabs in My Teams is usually instant.
+  - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
