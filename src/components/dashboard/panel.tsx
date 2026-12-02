@@ -8,12 +8,15 @@ export function Panel({
   description,
   action,
   className,
+  bodyClassName,
   children,
 }: {
   title: string;
   description?: string;
   action?: { href: string; label: string };
   className?: string;
+  /** Classes for the content area under the header */
+  bodyClassName?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -36,7 +39,7 @@ export function Panel({
           </Link>
         )}
       </header>
-      <div className="mt-5">{children}</div>
+      <div className={cn("mt-5", bodyClassName)}>{children}</div>
     </section>
   );
 }
