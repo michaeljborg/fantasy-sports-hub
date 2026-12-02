@@ -53,7 +53,7 @@ async function Overview({ params }: { params: TeamParams }) {
           <div className="min-w-0 lg:col-span-2">
             <Standings league={league} teamKey={teamKey} myTeamKeys={myTeamKeys} />
           </div>
-          {/* lg: as tall as Standings and no taller; Season stats scrolls if it doesn't fit. */}
+          {/* lg: as tall as Standings and no taller; Season stats rows shrink to fit. */}
           <div className="flex flex-col gap-6 lg:[contain:size]">
             <div className="shrink-0">
               <TeamStatus details={details} league={league} own />
