@@ -52,9 +52,11 @@ async function Overview({ params }: { params: ProfileParams }) {
           <div className="min-w-0 lg:col-span-2">
             <Standings league={league} teamKey={teamKey} myTeamKeys={myTeamKeys} />
           </div>
-          <TeamStatus details={details} league={league} />
+          <div className="space-y-6">
+            <TeamStatus details={details} league={league} />
+            {season && <SeasonStats stats={season} points={isPointsLeague(league)} />}
+          </div>
         </div>
-        {season && <SeasonStats stats={season} points={isPointsLeague(league)} />}
       </div>
       <DataAge slug={teamSlug(teamKey)} fetchedAt={result.fetchedAt} />
     </>
