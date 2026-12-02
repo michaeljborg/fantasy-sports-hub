@@ -4,7 +4,7 @@ import { pointsText, tierOf, tierText } from "@/lib/my-teams/format";
 import { cn } from "@/lib/navigation";
 import type { SeasonStats as Stats } from "@/lib/yahoo/team";
 
-/** Season totals per scoring category, with the team's rank in the league for each. */
+/** Season totals per scoring category, with the team's rank in the league for each. Sits in the Overview's side column. */
 export function SeasonStats({
   stats,
   points,
@@ -35,7 +35,8 @@ export function SeasonStats({
       title="Season stats"
       description={`Season totals, and where ${own ? "you rank" : "this team ranks"} in the league in each category.`}
     >
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* lg: in the narrow side column, so two per row. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
         {stats.categories.map(({ category, value, rank, of }) => (
           <li key={category.id} title={category.name} className="rounded-xl bg-surface-muted/60 px-4 py-3">
             <p className="text-xs text-fg-muted">{category.label}</p>
