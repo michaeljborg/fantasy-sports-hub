@@ -10,7 +10,6 @@ import { TeamStatus } from "@/components/my-teams/team-info";
 import { ThisWeekCard } from "@/components/my-teams/this-week-card";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadOverview } from "@/lib/my-teams/loaders";
-import { isPointsLeague } from "@/lib/yahoo/team";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -58,7 +57,7 @@ async function Overview({ params }: { params: TeamParams }) {
             <div className="shrink-0">
               <TeamStatus details={details} league={league} own />
             </div>
-            {season && <SeasonStats stats={season} points={isPointsLeague(league)} />}
+            <SeasonStats stats={season} league={league} teamKey={teamKey} />
           </div>
         </div>
       </div>
