@@ -58,13 +58,12 @@ export function PowerRankingsTable({
   const rows = seedPowerRankings(rankings, (key) => byKey.get(key)?.rank ?? 99).filter((r) => byKey.has(r.teamKey));
   const lastWeek = rankings.weeks.at(-1)!;
   const playoffTeams = league.settings.usesPlayoff ? league.settings.numPlayoffTeams : undefined;
-  const compared = scoresPoints(league) ? "points" : "category wins";
+  const how = scoresPoints(league)
+    ? "Each week, every team's points against every other team's."
+    : "Each week, every category against every other team, one result per category.";
 
   return (
-    <Panel
-      title="Power Rankings"
-      description={`Each week, every team's ${compared} against every other team's. Through week ${lastWeek}.`}
-    >
+    <Panel title="Power Rankings" description={`${how} Through week ${lastWeek}.`}>
       <div className="-mx-2 overflow-x-auto">
         <table className="w-full min-w-[28rem] text-sm">
           <thead>
