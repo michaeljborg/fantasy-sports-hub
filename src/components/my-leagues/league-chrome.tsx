@@ -53,7 +53,7 @@ export async function LeagueHeader({ params }: { params: LeagueParams }) {
 
   return (
     <HeaderFrame
-      logo={<TeamLogo name={league.name} size="lg" />}
+      logo={<TeamLogo name={league.name} url={league.logoUrl} size="lg" />}
       eyebrow={<Eyebrow league={league} />}
       title={league.name}
     >
