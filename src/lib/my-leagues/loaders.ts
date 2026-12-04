@@ -13,6 +13,7 @@ import {
   getDraft,
   getLeague,
   getMoves,
+  getPowerRankings,
   getRoster,
   getSeasonStats,
   getTeamDetails,
@@ -30,6 +31,17 @@ export async function loadLeague(leagueKey: string) {
   return load(leagueKey, undefined, async () => {
     const [league, teams] = await Promise.all([getLeague(leagueKey), getMyTeams()]);
     return { league, leagues: leaguesOf(teams), myTeamKeys: teams.map((t) => t.teamKey) };
+  });
+}
+
+/** The league and its power rankings (saved once for every member). */
+export async function loadPowerRankings(leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return load(leagueKey, undefined, async () => {
+    const [league, teams] = await Promise.all([getLeague(leagueKey), getMyTeams()]);
+    const rankings = await getPowerRankings(league);
+    return { league, rankings, myTeamKeys: teams.map((t) => t.teamKey) };
   });
 }
 
