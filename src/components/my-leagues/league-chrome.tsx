@@ -14,7 +14,13 @@ import { sections } from "@/lib/my-teams/sections";
 import { leagueSlug, teamNumberOf } from "@/lib/my-teams/slug";
 import { leagueFromParams, profileFromParams, type LeagueParams, type ProfileParams } from "@/lib/my-leagues/load";
 import { loadLeague, loadProfileHeader } from "@/lib/my-leagues/loaders";
-import { leagueHref, MY_LEAGUES_BASE, profileHref, profilesBase } from "@/lib/my-leagues/sections";
+import {
+  leagueHref,
+  leagueSections,
+  MY_LEAGUES_BASE,
+  profileHref,
+  profilesBase,
+} from "@/lib/my-leagues/sections";
 import type { LeagueInfo } from "@/lib/yahoo/team";
 
 function Eyebrow({ league }: { league: LeagueInfo }) {
@@ -64,6 +70,17 @@ export async function LeagueHeader({ params }: { params: LeagueParams }) {
       {league.currentWeek && !league.isFinished && <span>Week {league.currentWeek}</span>}
       {league.url && <YahooLink href={league.url} />}
     </HeaderFrame>
+  );
+}
+
+export async function LeagueTabs({ params }: { params: LeagueParams }) {
+  const { leagueKey } = await leagueFromParams(params);
+  const tabs: TabItem[] = leagueSections.map((s) => ({ id: s.id, label: s.label, href: leagueHref(leagueKey, s.id) }));
+  // No prefetch: the first view of a week's power rankings makes a Yahoo call per week.
+  return (
+    <Suspense fallback={<SectionTabsView items={tabs} />}>
+      <SectionTabs items={tabs} />
+    </Suspense>
   );
 }
 

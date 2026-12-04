@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LeagueHeader } from "@/components/my-leagues/league-chrome";
-import { BackLink, TeamHeaderSkeleton } from "@/components/my-teams/team-chrome";
+import { LeagueHeader, LeagueTabs } from "@/components/my-leagues/league-chrome";
+import { BackLink, TeamHeaderSkeleton, TeamTabsPlaceholder } from "@/components/my-teams/team-chrome";
 import { PageTransition } from "@/components/page-transition";
 import { YAHOO_ATTRIBUTION } from "@/components/yahoo-ui";
 import { accentStyle, getApp } from "@/lib/apps";
+import { leagueSections } from "@/lib/my-leagues/sections";
 
 const app = getApp("my-leagues");
 
@@ -25,6 +26,9 @@ export default function LeagueLayout({ children, params }: LayoutProps<"/my-leag
         <BackLink />
         <Suspense fallback={<TeamHeaderSkeleton />}>
           <LeagueHeader params={params} />
+        </Suspense>
+        <Suspense fallback={<TeamTabsPlaceholder labels={leagueSections} />}>
+          <LeagueTabs params={params} />
         </Suspense>
         <div className="mt-6 sm:mt-8">{children}</div>
         <p className="mt-10 text-xs text-fg-subtle">{YAHOO_ATTRIBUTION}</p>
