@@ -50,6 +50,7 @@ export type LeagueInfo = {
   leagueKey: string;
   name: string;
   url?: string;
+  logoUrl?: string;
   sport?: SportId;
   season?: string;
   numTeams?: number;
@@ -152,6 +153,7 @@ async function fetchLeague(leagueKey: string): Promise<LeagueInfo> {
     leagueKey,
     name: str(league.name) ?? leagueKey,
     url: str(league.url),
+    logoUrl: str(league.logo_url) || undefined,
     sport: SPORT_BY_GAME_CODE[str(league.game_code) ?? ""],
     season: str(league.season),
     numTeams: num(league.num_teams),
