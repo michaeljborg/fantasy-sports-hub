@@ -8,7 +8,12 @@
  */
 import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
-import { buildPowerRankings, type PowerRankings, type WeekScores } from "@/lib/my-leagues/power-rankings";
+import {
+  buildPowerRankings,
+  POWER_RANKINGS_VERSION,
+  type PowerRankings,
+  type WeekScores,
+} from "@/lib/my-leagues/power-rankings";
 import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
 import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
@@ -690,7 +695,8 @@ export const getMoves = cache((teamKey: string, leagueKey: string) =>
 export const getPowerRankings = cache((league: LeagueInfo) =>
   sharedRead(
     {
-      kind: "power-rankings",
+      // Versioned, so rankings saved by an older algorithm are never read.
+      kind: `power-rankings-v${POWER_RANKINGS_VERSION}`,
       key: league.leagueKey,
       tier: (p: PowerRankings) => (p.complete ? "weekly" : "hourly"),
       sportOf: (p: PowerRankings) => p.sport,
