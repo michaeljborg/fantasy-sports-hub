@@ -26,7 +26,8 @@ import { getSession } from "./session";
 /** Bump to make every saved snapshot stale (e.g. after a parser fix). */
 // v2: v1 rows were saved under Yahoo's shared "--hidden--" GUID and must never be read.
 // v3: rows shared between league mates, and team details without `isMe`.
-const VERSION = "v3";
+// v4: leagues carry `logoUrl`.
+const VERSION = "v4";
 /** Owner of shared rows. User keys start with "g:" or "s:", so it can't collide. */
 const SHARED = "shared";
 /** Refresh leaves shared rows younger than this alone. */
