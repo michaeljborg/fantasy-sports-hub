@@ -8,6 +8,12 @@
  */
 import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
+import {
+  buildPowerRankings,
+  POWER_RANKINGS_VERSION,
+  type PowerRankings,
+  type WeekScores,
+} from "@/lib/my-leagues/power-rankings";
 import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
 import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
@@ -534,6 +540,75 @@ async function fetchPending(teamKey: string, leagueKey: string): Promise<Transac
 }
 
 // ---------------------------------------------------------------------------
+// Power rankings: every team's weekly score from the league scoreboard
+// ---------------------------------------------------------------------------
+
+/** Points leagues have points for in the standings; category leagues never do. */
+export const scoresPoints = (league: LeagueInfo) => league.standings.some((r) => r.pointsFor !== undefined);
+
+/** Every team's score in one week, and whether Yahoo has the week as final. */
+async function fetchWeekScores(leagueKey: string, week: number): Promise<WeekScores & { final: boolean }> {
+  const content = await yahooGet(`/league/${leagueKey}/scoreboard;week=${week}`);
+  const scoreboard = fields(content.league).scoreboard;
+  const matchups = list(child(scoreboard, "matchups"), "matchup").map(fields);
+  const teams = matchups
+    .flatMap((m) => list(child(m, "teams"), "team").map(fields))
+    .map((t) => ({
+      teamKey: str(t.team_key) ?? "",
+      points: num(fields(t.team_points).total),
+      stats: statsOf(t.team_stats),
+    }))
+    .filter((t) => t.teamKey);
+  const final = matchups.length > 0 && matchups.every((m) => str(m.status) === "postevent");
+  return { week, teams, final };
+}
+
+/** Runs `fn` over `items`, at most `limit` at a time, keeping their order. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Regular-season weeks up to and including the current one. The current week
+ * counts only once Yahoo has it final (e.g. football on Tuesday, after Monday
+ * Night Football); every earlier week is expected to be final.
+ */
+function candidateWeeks(league: LeagueInfo) {
+  if (league.draftStatus !== "postdraft") return [];
+  const start = league.startWeek ?? 1;
+  let last = league.isFinished ? (league.endWeek ?? 0) : (league.currentWeek ?? 0);
+  const { usesPlayoff, playoffStartWeek } = league.settings;
+  if (usesPlayoff && playoffStartWeek) last = Math.min(last, playoffStartWeek - 1);
+  return Array.from({ length: Math.max(0, last - start + 1) }, (_, i) => start + i);
+}
+
+async function fetchPowerRankings(league: LeagueInfo): Promise<PowerRankings> {
+  const candidates = candidateWeeks(league);
+  // A few at a time: a full season is ~20 calls, made once a week per league.
+  const results = await mapLimit(candidates, 4, (week) => fetchWeekScores(league.leagueKey, week));
+  const final = results.filter((r) => r.final);
+  const current = league.isFinished ? undefined : league.currentWeek;
+  return buildPowerRankings(
+    final,
+    scoresPoints(league) ? null : league.categories,
+    league.standings.map((r) => r.teamKey),
+    {
+      sport: league.sport,
+      complete: results.every((r) => r.final || r.week === current),
+    },
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Public reads: saved in the database and refreshed weekly, daily or hourly
 // (see ./snapshots). React cache() dedupes repeat calls within one render.
 // ---------------------------------------------------------------------------
@@ -609,6 +684,25 @@ export const getRoster = cache((teamKey: string) =>
 /** Completed adds, drops and trades. Hourly. */
 export const getMoves = cache((teamKey: string, leagueKey: string) =>
   sharedRead({ kind: "moves", key: teamKey, tier: "hourly" }, () => fetchMoves(teamKey, leagueKey)),
+);
+
+/**
+ * The league's power rankings, computed once and saved for every member.
+ * Weekly: refreshed after the week cutoff (Monday 06:00 ET; Tuesday for
+ * football, after Monday Night Football). Hourly while a finished week isn't
+ * final at Yahoo yet, so a late stat update doesn't hold it back a whole week.
+ */
+export const getPowerRankings = cache((league: LeagueInfo) =>
+  sharedRead(
+    {
+      // Versioned, so rankings saved by an older algorithm are never read.
+      kind: `power-rankings-v${POWER_RANKINGS_VERSION}`,
+      key: league.leagueKey,
+      tier: (p: PowerRankings) => (p.complete ? "weekly" : "hourly"),
+      sportOf: (p: PowerRankings) => p.sport,
+    },
+    () => fetchPowerRankings(league),
+  ),
 );
 
 /** PRIVATE: your own team's pending claims and offers. Hourly, saved per user, refused for any other team. */

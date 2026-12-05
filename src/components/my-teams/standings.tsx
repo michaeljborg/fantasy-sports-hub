@@ -71,6 +71,30 @@ export function Standings({
   );
 }
 
+/** Logo, name and manager. The name links to the team: yours in My Teams, others' profiles in My Leagues. */
+export function TeamCell({ row, current, yours }: { row: StandingRow; current: boolean; yours: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <TeamLogo name={row.name} url={row.logoUrl} size="sm" />
+      <span className="min-w-0">
+        {current ? (
+          <span className="block truncate">{row.name}</span>
+        ) : (
+          // No prefetch={true}: loading every team ahead would be dozens of Yahoo calls.
+          <Link
+            href={yours ? teamHref(teamSlug(row.teamKey)) : profileHref(row.teamKey)}
+            transitionTypes={NAV_FORWARD}
+            className="block truncate underline-offset-4 hover:underline"
+          >
+            {row.name}
+          </Link>
+        )}
+        {row.manager && <span className="block truncate text-xs font-normal text-fg-subtle">{row.manager}</span>}
+      </span>
+    </span>
+  );
+}
+
 function StandingsTable({
   rows,
   teamKey,
@@ -118,26 +142,7 @@ function StandingsTable({
               >
                 <td className="px-2 py-2 text-fg-muted tabular-nums">{row.rank ?? "–"}</td>
                 <td className="px-2 py-2">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <TeamLogo name={row.name} url={row.logoUrl} size="sm" />
-                    <span className="min-w-0">
-                      {current ? (
-                        <span className="block truncate">{row.name}</span>
-                      ) : (
-                        // No prefetch={true}: loading every team ahead would be dozens of Yahoo calls.
-                        <Link
-                          href={yours ? teamHref(teamSlug(row.teamKey)) : profileHref(row.teamKey)}
-                          transitionTypes={NAV_FORWARD}
-                          className="block truncate underline-offset-4 hover:underline"
-                        >
-                          {row.name}
-                        </Link>
-                      )}
-                      {row.manager && (
-                        <span className="block truncate text-xs font-normal text-fg-subtle">{row.manager}</span>
-                      )}
-                    </span>
-                  </span>
+                  <TeamCell row={row} current={current} yours={yours} />
                 </td>
                 <td className="px-2 py-2 text-right tabular-nums">{row.record ? recordText(row.record) : "–"}</td>
                 <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell">

@@ -158,14 +158,14 @@ export async function TeamTabs({ params }: { params: TeamParams }) {
 }
 
 /** The tab bar before the URL is known: same labels and size, not clickable yet. */
-export function TeamTabsPlaceholder() {
+export function TeamTabsPlaceholder({ labels = sections }: { labels?: readonly { id: string; label: string }[] }) {
   return (
     <nav
       aria-label="Dashboard sections"
       className="sticky top-16 z-40 -mx-4 mt-8 border-b border-border bg-bg/95 px-4 sm:-mx-6 sm:px-6"
     >
       <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {sections.map((s) => (
+        {labels.map((s) => (
           <li key={s.id} className="shrink-0">
             <span className="relative flex items-center gap-2 px-3 py-3.5 text-sm font-medium whitespace-nowrap text-fg-muted">
               {s.label}

@@ -4,8 +4,16 @@ import { sections, type SectionId } from "@/lib/my-teams/sections";
 
 export const MY_LEAGUES_BASE = "/my-leagues";
 
-export function leagueHref(leagueKey: string) {
-  return `${MY_LEAGUES_BASE}/${leagueSlug(leagueKey)}`;
+/** Tabs of a league page, in display order. */
+export const leagueSections = [
+  { id: "overview", label: "Overview", path: "" },
+  { id: "power-rankings", label: "Power Rankings", path: "/power-rankings" },
+] as const;
+
+export type LeagueSectionId = (typeof leagueSections)[number]["id"];
+
+export function leagueHref(leagueKey: string, id: LeagueSectionId = "overview") {
+  return `${MY_LEAGUES_BASE}/${leagueSlug(leagueKey)}${leagueSections.find((s) => s.id === id)!.path}`;
 }
 
 /** Base path of a league's team profiles. */
