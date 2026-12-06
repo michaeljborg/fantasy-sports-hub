@@ -166,9 +166,6 @@ function StandingsTable({
           })}
         </tbody>
       </table>
-      {playoffTeams !== undefined && playoffTeams < rows.length && (
-        <p className="mt-2 px-2 text-xs text-fg-subtle">The dashed line marks the playoff cutoff.</p>
-      )}
     </div>
   );
 }
