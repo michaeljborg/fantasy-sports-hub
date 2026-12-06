@@ -117,11 +117,6 @@ export function PowerRankingsTable({
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">
-        Standing is the real league rank. ▲ means a team is seeded higher here than in the standings, usually from
-        tough matchups; ▼ means lower.
-        {playoffTeams !== undefined && playoffTeams < rows.length && " The dashed line marks the playoff cutoff."}
-      </p>
     </Panel>
   );
 }
