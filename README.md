@@ -14,7 +14,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 | My Leagues | Built, real Yahoo data |
 | Weekly Matchup | Built, mock data |
 | Draft Prep | Built, mock data |
-| Hall of Fame, Trades & Injury Alerts, Playoff Odds, Trade Analyzer | Placeholders |
+| Hall of Fame | Placeholder |
 
 **My Teams** (`/my-teams/<team>`) switches between your Yahoo teams. **View league** opens the team's league in My Leagues. It has four tabs:
 - **Overview:** this week's opponent (links to Weekly Matchup for basketball), standings (each team links to its profile), team status and season stats
