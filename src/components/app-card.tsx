@@ -11,7 +11,7 @@ export function AppCard({ app, number }: { app: FantasyApp; number: number }) {
       href={app.href}
       transitionTypes={NAV_FORWARD}
       style={accentStyle(app)}
-      className="group relative flex h-full flex-col overflow-hidden rounded-card border border-fg/30 bg-surface/70 p-6 shadow-card backdrop-blur-sm transition-[translate,scale,border-color] duration-300 ease-spring hover:-translate-y-1 hover:border-(--accent)/40 active:translate-y-0 active:scale-[0.985] active:duration-100 sm:p-8"
+      className="group relative flex h-full flex-col overflow-hidden rounded-card border border-fg/30 bg-surface p-6 shadow-card transition-[translate,scale,border-color] duration-300 ease-spring hover:-translate-y-1 hover:border-(--accent)/40 active:translate-y-0 active:scale-[0.985] active:duration-100 sm:p-8"
     >
       {/* Jersey number */}
       <span
