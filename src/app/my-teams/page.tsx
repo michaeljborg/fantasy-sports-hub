@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { Empty, LoadError, SignInPrompt } from "@/components/my-teams/states";
+import { BackLink, TeamHeaderSkeleton, TeamTabsPlaceholder } from "@/components/my-teams/team-chrome";
 import { PageTransition } from "@/components/page-transition";
 import { accentStyle, getApp } from "@/lib/apps";
 import { toProblem } from "@/lib/my-teams/loaders";
@@ -22,18 +23,35 @@ export const instant = false;
 export default function MyTeamsEntry() {
   return (
     <PageTransition>
-      <main
-        style={accentStyle(app)}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-20 sm:px-6 sm:pt-14"
-      >
-        <AppHeader app={app} />
-        <section className="mt-12">
-          <Suspense fallback={<div aria-busy="true" className="min-h-48" />}>
-            <OpenFirstTeam />
-          </Suspense>
-        </section>
-      </main>
+      <Suspense fallback={<TeamPageSkeleton />}>
+        <OpenFirstTeam />
+      </Suspense>
     </PageTransition>
+  );
+}
+
+/**
+ * Signed in, this page only redirects to your first team, so while it works
+ * that out it shows the team page's own placeholders, in the same spot. The
+ * "My Teams" header would otherwise flash before the team's name.
+ */
+function TeamPageSkeleton() {
+  return (
+    <div style={accentStyle(app)} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8">
+      <BackLink />
+      <TeamHeaderSkeleton />
+      <TeamTabsPlaceholder />
+    </div>
+  );
+}
+
+/** The app's own page, for when there's no team to open. */
+function EntryPage({ children }: { children: React.ReactNode }) {
+  return (
+    <main style={accentStyle(app)} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-20 sm:px-6 sm:pt-14">
+      <AppHeader app={app} />
+      <section className="mt-12">{children}</section>
+    </main>
   );
 }
 
@@ -41,9 +59,11 @@ export default function MyTeamsEntry() {
 async function OpenFirstTeam() {
   if (!(await getSession())) {
     return (
-      <SignInPrompt title="Sign in to see your teams">
-        My Teams shows the standing, roster, draft and moves for each team on your Yahoo account.
-      </SignInPrompt>
+      <EntryPage>
+        <SignInPrompt title="Sign in to see your teams">
+          My Teams shows the standing, roster, draft and moves for each team on your Yahoo account.
+        </SignInPrompt>
+      </EntryPage>
     );
   }
 
@@ -52,14 +72,20 @@ async function OpenFirstTeam() {
     teams = await getMyTeams();
   } catch (error) {
     rethrowNextErrors(error);
-    return <LoadError problem={toProblem(error)} what="your Yahoo teams" />;
+    return (
+      <EntryPage>
+        <LoadError problem={toProblem(error)} what="your Yahoo teams" />
+      </EntryPage>
+    );
   }
   if (!teams.length) {
     return (
-      <Empty title="No teams this season">
-        Your Yahoo account has no basketball, football or hockey teams this season. Join a league on Yahoo and it
-        will show up here.
-      </Empty>
+      <EntryPage>
+        <Empty title="No teams this season">
+          Your Yahoo account has no basketball, football or hockey teams this season. Join a league on Yahoo and it
+          will show up here.
+        </Empty>
+      </EntryPage>
     );
   }
   redirect(teamHref(teamSlug(teams[0].teamKey)));
