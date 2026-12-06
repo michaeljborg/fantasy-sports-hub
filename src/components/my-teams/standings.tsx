@@ -129,15 +129,17 @@ function StandingsTable({
             const yours = myTeamKeys.includes(row.teamKey);
             // On the league page, with no current team, yours is the highlighted row.
             const highlight = teamKey ? current : yours;
-            const cutoff = playoffTeams !== undefined && i === playoffTeams - 1 && i < rows.length - 1;
+            // The first team below the cutoff. The table merges row borders, and a solid
+            // border beats a dashed one, so the dashed line must be this row's only top border.
+            const belowCutoff = playoffTeams !== undefined && playoffTeams > 0 && i === playoffTeams;
             return (
               <tr
                 key={row.teamKey}
                 aria-current={current ? "true" : undefined}
                 className={cn(
-                  "border-t border-border",
+                  "border-t",
+                  belowCutoff ? "border-dashed border-fg/40" : "border-border",
                   highlight && "bg-surface-muted font-semibold",
-                  cutoff && "border-b border-b-fg/30 border-dashed",
                 )}
               >
                 <td className="px-2 py-2 text-fg-muted tabular-nums">{row.rank ?? "–"}</td>
@@ -164,9 +166,6 @@ function StandingsTable({
           })}
         </tbody>
       </table>
-      {playoffTeams !== undefined && playoffTeams < rows.length && (
-        <p className="mt-2 px-2 text-xs text-fg-subtle">The dashed line marks the playoff cutoff.</p>
-      )}
     </div>
   );
 }

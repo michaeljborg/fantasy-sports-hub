@@ -5,10 +5,7 @@ export type AppId =
   | "my-leagues"
   | "weekly-matchup"
   | "draft-prep"
-  | "hall-of-fame"
-  | "alerts"
-  | "playoff-odds"
-  | "trade-analyzer";
+  | "hall-of-fame";
 
 export type FantasyApp = {
   id: AppId;
@@ -87,42 +84,6 @@ export const apps: FantasyApp[] = [
       "Your league's champions, records and all-time bests in one place.",
     tags: ["Champions", "Records"],
     accent: PRIMARY,
-    status: "soon",
-  },
-  {
-    id: "alerts",
-    name: "Trades & Injury Alerts",
-    shortName: "Alerts",
-    href: "/alerts",
-    tagline: "Stay in the loop",
-    description:
-      "Get notified about trades and injuries that affect your roster.",
-    tags: ["Trades", "Injuries"],
-    accent: SECONDARY,
-    status: "soon",
-  },
-  {
-    id: "playoff-odds",
-    name: "Playoff Odds",
-    shortName: "Playoff Odds",
-    href: "/playoff-odds",
-    tagline: "Postseason outlook",
-    description:
-      "See your chances of making the playoffs based on standings and the schedule ahead.",
-    tags: ["Standings", "Odds"],
-    accent: PRIMARY,
-    status: "soon",
-  },
-  {
-    id: "trade-analyzer",
-    name: "Trade Analyzer",
-    shortName: "Trade Analyzer",
-    href: "/trade-analyzer",
-    tagline: "Evaluate deals",
-    description:
-      "Compare both sides of a trade and see how it changes your team.",
-    tags: ["Trade value", "Team impact"],
-    accent: SECONDARY,
     status: "soon",
   },
 ];

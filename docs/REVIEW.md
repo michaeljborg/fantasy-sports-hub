@@ -168,6 +168,11 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 - **Why:** prefetch renders get cut off by Next, and our catches treated that as a broken database. They logged warnings and wasted Yahoo calls.
 - **File:** `src/lib/next-errors.ts`
 
+### 4.8 App entry pages show the destination's placeholders
+- **Decision:** `/my-teams` and `/my-leagues` show the team or league page's header placeholder while they look up where to redirect. The app header appears only when there's nothing to open (signed out, error, no teams).
+- **Why:** the "My Teams" / "My Leagues" title flashed where the team or league name then appeared.
+- **Cost:** signed-out visitors see the placeholder for a moment before the sign-in prompt.
+
 ---
 
 ## Drawbacks and risks

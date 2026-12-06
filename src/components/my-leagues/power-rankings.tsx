@@ -83,14 +83,15 @@ export function PowerRankingsTable({
             {rows.map((row, i) => {
               const team = byKey.get(row.teamKey)!;
               const yours = myTeamKeys.includes(row.teamKey);
-              const cutoff = playoffTeams !== undefined && i === playoffTeams - 1 && i < rows.length - 1;
+              // Dashed top border on the first team below the cutoff; see Standings for why.
+              const belowCutoff = playoffTeams !== undefined && playoffTeams > 0 && i === playoffTeams;
               return (
                 <tr
                   key={row.teamKey}
                   className={cn(
-                    "border-t border-border",
+                    "border-t",
+                    belowCutoff ? "border-dashed border-fg/40" : "border-border",
                     yours && "bg-surface-muted font-semibold",
-                    cutoff && "border-b border-b-fg/30 border-dashed",
                   )}
                 >
                   <td className="px-2 py-2 text-fg-muted tabular-nums">{row.seed}</td>
@@ -116,11 +117,6 @@ export function PowerRankingsTable({
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">
-        Standing is the real league rank. ▲ means a team is seeded higher here than in the standings, usually from
-        tough matchups; ▼ means lower.
-        {playoffTeams !== undefined && playoffTeams < rows.length && " The dashed line marks the playoff cutoff."}
-      </p>
     </Panel>
   );
 }
