@@ -22,7 +22,11 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 - **Draft:** your picks, and whether each player is still on your roster
 - **Activity:** pending claims and offers, plus your adds, drops and trades
 
-**My Leagues** (`/my-leagues/<league>`) shows a league's standings and settings. Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
+**My Leagues** (`/my-leagues/<league>`) has two tabs:
+- **Overview:** the league's standings and settings
+- **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff.
+
+Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
 ## Setup
 
@@ -90,6 +94,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/users;use_login=1/games;game_keys=nba,nfl,nhl/teams` and `/leagues` | Your current-season teams, league names and sizes | `api.ts` → `getMyTeams()` |
 | `/teams;team_keys=…/standings` | Rank and W-L-T per team (optional) | `api.ts` → `getStandings()` |
 | `/league/{league_key};out=settings,standings` | League settings, scoring categories, standings | `team.ts` → `getLeague()` |
+| `/league/{league_key}/scoreboard;week={week}` | Every team's score that week, for power rankings (one call per week, four at a time) | `team.ts` → `fetchWeekScores()` |
 | `/league/{league_key}/teams/stats` | All teams' season totals, to rank each team per category | `team.ts` → `getSeasonStats()` |
 | `/team/{team_key}` | Waivers, FAAB, moves, trades, draft grade, managers | `team.ts` → `getTeamDetails()` |
 | `/team/{team_key}/matchups;weeks={week}` | This week's opponent (no scores) | `team.ts` → `getThisWeek()` |
@@ -110,7 +115,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 
 | Data | Refreshes |
 |---|---|
-| Team list, this week's opponent, draft; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football) |
+| Team list, this week's opponent, draft, power rankings; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, moves, pending claims and offers | At most hourly |
 
@@ -146,7 +151,7 @@ src/
     access.ts            Invite codes and the access cookie
     apps.ts              Apps shown on the home page
     my-teams/            My Teams loaders, URLs, tabs, formatting
-    my-leagues/          My Leagues loaders and URLs
+    my-leagues/          My Leagues loaders, URLs and power rankings
     yahoo/               Yahoo auth, API client, parsing, saved snapshots
     fantasy/, draft/     Weekly Matchup and Draft Prep (mock data)
     db.ts                Neon Postgres client
