@@ -10,10 +10,13 @@ import { cache } from "react";
 import type { SportId } from "@/lib/fantasy/types";
 import {
   buildPowerRankings,
+  hasWeekStats,
   POWER_RANKINGS_VERSION,
   type PowerRankings,
   type WeekScores,
 } from "@/lib/my-leagues/power-rankings";
+import { hasStats } from "@/lib/my-leagues/sections";
+import { fallbackTo } from "@/lib/next-errors";
 import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
 import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
@@ -199,7 +202,7 @@ export type CategoryStat = {
 
 export type SeasonStats = { categories: CategoryStat[]; points?: number; pointsRank?: number; of: number };
 
-type TeamTotals = { stats: Record<string, string>; points?: number };
+export type TeamTotals = { stats: Record<string, string>; points?: number };
 
 const statsOf = (node: unknown) =>
   Object.fromEntries(
@@ -551,16 +554,30 @@ async function fetchWeekScores(leagueKey: string, week: number): Promise<WeekSco
   const content = await yahooGet(`/league/${leagueKey}/scoreboard;week=${week}`);
   const scoreboard = fields(content.league).scoreboard;
   const matchups = list(child(scoreboard, "matchups"), "matchup").map(fields);
-  const teams = matchups
-    .flatMap((m) => list(child(m, "teams"), "team").map(fields))
-    .map((t) => ({
-      teamKey: str(t.team_key) ?? "",
-      points: num(fields(t.team_points).total),
-      stats: statsOf(t.team_stats),
-    }))
-    .filter((t) => t.teamKey);
+  const played = matchups.map((m) =>
+    list(child(m, "teams"), "team")
+      .map(fields)
+      .map((t) => ({
+        teamKey: str(t.team_key) ?? "",
+        points: num(fields(t.team_points).total),
+        stats: statsOf(t.team_stats),
+      }))
+      .filter((t) => t.teamKey),
+  );
   const final = matchups.length > 0 && matchups.every((m) => str(m.status) === "postevent");
-  return { week, teams, final };
+  return { week, teams: played.flat(), matchups: played.map((m) => m.map((t) => t.teamKey)), final };
+}
+
+/** Every team's stats for one week, by team key. Empty if Yahoo answers with anything but that week's stats. */
+async function fetchWeekStats(leagueKey: string, week: number): Promise<Record<string, Record<string, string>>> {
+  const content = await yahooGet(`/league/${leagueKey}/teams/stats;type=week;week=${week}`);
+  return Object.fromEntries(
+    list(fields(content.league).teams, "team")
+      .map(fields)
+      // Season totals here would look plausible and give wrong records.
+      .filter((t) => str(fields(t.team_stats).coverage_type) === "week")
+      .map((t) => [str(t.team_key) ?? "", statsOf(t.team_stats)]),
+  );
 }
 
 /** Runs `fn` over `items`, at most `limit` at a time, keeping their order. */
@@ -594,16 +611,28 @@ function candidateWeeks(league: LeagueInfo) {
 async function fetchPowerRankings(league: LeagueInfo): Promise<PowerRankings> {
   const candidates = candidateWeeks(league);
   // A few at a time: a full season is ~20 calls, made once a week per league.
-  const results = await mapLimit(candidates, 4, (week) => fetchWeekScores(league.leagueKey, week));
+  // Points leagues' scoreboards may leave out the stats, which takes a second call per week.
+  const withRecords = isHeadToHead(league) && hasStats(league.sport);
+  let statsFailed = false;
+  const results = await mapLimit(candidates, 4, async (week) => {
+    const scores = await fetchWeekScores(league.leagueKey, week);
+    if (!withRecords || !scores.final || hasWeekStats(scores)) return scores;
+    // Optional: the rankings still work without it.
+    const stats = await fetchWeekStats(league.leagueKey, week).catch(fallbackTo(null));
+    if (!stats) statsFailed = true;
+    return { ...scores, teams: scores.teams.map((t) => ({ ...t, stats: stats?.[t.teamKey] ?? t.stats })) };
+  });
   const final = results.filter((r) => r.final);
   const current = league.isFinished ? undefined : league.currentWeek;
   return buildPowerRankings(
     final,
-    scoresPoints(league) ? null : league.categories,
+    league.categories,
     league.standings.map((r) => r.teamKey),
     {
       sport: league.sport,
-      complete: results.every((r) => r.final || r.week === current),
+      complete: !statsFailed && results.every((r) => r.final || r.week === current),
+      points: scoresPoints(league),
+      withRecords,
     },
   );
 }
@@ -646,7 +675,7 @@ export const getLeague = cache((leagueKey: string) =>
 );
 
 /** Every team's season totals, saved once per league. Daily. */
-const getLeagueTotals = cache((leagueKey: string) =>
+export const getLeagueTotals = cache((leagueKey: string) =>
   sharedRead({ kind: "league-totals", key: leagueKey, tier: "daily" }, () => fetchLeagueTotals(leagueKey)),
 );
 
@@ -687,7 +716,8 @@ export const getMoves = cache((teamKey: string, leagueKey: string) =>
 );
 
 /**
- * The league's power rankings, computed once and saved for every member.
+ * The league's power rankings and win-loss per category, computed once and
+ * saved for every member.
  * Weekly: refreshed after the week cutoff (Monday 06:00 ET; Tuesday for
  * football, after Monday Night Football). Hourly while a finished week isn't
  * final at Yahoo yet, so a late stat update doesn't hold it back a whole week.

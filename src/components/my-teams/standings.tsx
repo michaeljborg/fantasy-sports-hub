@@ -37,10 +37,7 @@ export function Standings({
   const playoffTeams = league.settings.usesPlayoff ? league.settings.numPlayoffTeams : undefined;
 
   return (
-    <Panel
-      title="Standings"
-      description={playoffTeams ? `Top ${playoffTeams} make the playoffs.` : undefined}
-    >
+    <Panel title="Standings">
       {me && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Tile

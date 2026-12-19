@@ -12,6 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Setup, layout and Yahoo endpoints: README.md. Past decisions and why: docs/REVIEW.md.
 Read the relevant REVIEW section before changing auth, saved data or page loading.
+Read docs/YAHOO-DATA.md before adding or changing any Yahoo read: one call per refresh period, saved and reused by everyone who can see it.
 
 ## Workflow
 

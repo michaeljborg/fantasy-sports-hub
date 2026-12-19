@@ -22,9 +22,10 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 - **Draft:** your picks, and whether each player is still on your roster
 - **Activity:** pending claims and offers, plus your adds, drops and trades
 
-**My Leagues** (`/my-leagues/<league>`) has two tabs:
+**My Leagues** (`/my-leagues/<league>`) has three tabs (two in football):
 - **Overview:** the league's standings and settings
-- **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff.
+- **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff. The info button next to the title explains the math and each column.
+- **Stats:** every team's numbers per scoring category, like Yahoo's league stats page. **Win-Loss** is each team's record per category in its real matchups (head-to-head leagues, final regular-season weeks); **Totals** is season totals. Hockey shows skater and goalie categories side by side in one table. Click a column heading to sort by it: best first, then worst first, then back to standings order. Yahoo has no such page for football, so football leagues have no Stats tab.
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
@@ -94,8 +95,9 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/users;use_login=1/games;game_keys=nba,nfl,nhl/teams` and `/leagues` | Your current-season teams, league names and sizes | `api.ts` → `getMyTeams()` |
 | `/teams;team_keys=…/standings` | Rank and W-L-T per team (optional) | `api.ts` → `getStandings()` |
 | `/league/{league_key};out=settings,standings` | League settings, scoring categories, standings | `team.ts` → `getLeague()` |
-| `/league/{league_key}/scoreboard;week={week}` | Every team's score that week, for power rankings (one call per week, four at a time) | `team.ts` → `fetchWeekScores()` |
-| `/league/{league_key}/teams/stats` | All teams' season totals, to rank each team per category | `team.ts` → `getSeasonStats()` |
+| `/league/{league_key}/scoreboard;week={week}` | Every team's score and opponent that week, for power rankings and win-loss per category (one call per week, four at a time) | `team.ts` → `fetchWeekScores()` |
+| `/league/{league_key}/teams/stats;type=week;week={week}` | Every team's stats that week, for win-loss per category. Only when the scoreboard leaves them out (one more call per week) | `team.ts` → `fetchWeekStats()` |
+| `/league/{league_key}/teams/stats` | All teams' season totals, for the league Stats tab and each team's rank per category | `team.ts` → `getLeagueTotals()` |
 | `/team/{team_key}` | Waivers, FAAB, moves, trades, draft grade, managers | `team.ts` → `getTeamDetails()` |
 | `/team/{team_key}/matchups;weeks={week}` | This week's opponent (no scores) | `team.ts` → `getThisWeek()` |
 | `/team/{team_key}/roster/players/stats` | Roster with injuries and season stats (falls back to `/roster`) | `team.ts` → `getRoster()` |
@@ -111,11 +113,11 @@ Requests go through `yahooGet()` (`client.ts`), and `parse.ts` flattens Yahoo's 
 
 ## How Yahoo data is saved and loaded
 
-With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib/yahoo/snapshots.ts`). Pages use the saved copy until it's due. The next visit by anyone who can see it then fetches it fresh with that visitor's token; there's no scheduled job.
+With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib/yahoo/snapshots.ts`). Pages use the saved copy until it's due. The next visit by anyone who can see it then fetches it fresh with that visitor's token; there's no scheduled job. Rules for adding a new read: [YAHOO-DATA.md](docs/YAHOO-DATA.md).
 
 | Data | Refreshes |
 |---|---|
-| Team list, this week's opponent, draft, power rankings; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
+| Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, moves, pending claims and offers | At most hourly |
 
