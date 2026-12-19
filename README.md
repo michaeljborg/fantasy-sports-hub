@@ -24,7 +24,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 
 **My Leagues** (`/my-leagues/<league>`) has two tabs:
 - **Overview:** the league's standings and settings
-- **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff.
+- **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff. The info button next to the title explains the math and each column.
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 

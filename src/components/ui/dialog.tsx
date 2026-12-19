@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CloseIcon, InfoIcon } from "@/components/icons";
 import { cn } from "@/lib/navigation";
 
 const panel =
@@ -37,6 +38,42 @@ export function Modal({
     >
       {children}
     </dialog>
+  );
+}
+
+const iconButton =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-fg-subtle " +
+  "transition-[color,background-color,scale] duration-150 hover:bg-surface-muted hover:text-fg active:scale-95 [&_svg]:size-4";
+
+/** An "i" button that opens an explanation in a dialog. */
+export function InfoButton({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-label={title} aria-haspopup="dialog" onClick={() => setOpen(true)} className={iconButton}>
+        <InfoIcon />
+      </button>
+      {open && (
+        <Modal
+          label={title}
+          onClose={() => setOpen(false)}
+          className="max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] p-0"
+        >
+          {/* Padding goes here, not on the dialog, where a click on it would count as the backdrop. */}
+          <div className="p-5 sm:p-6">
+            <header className="flex items-start justify-between gap-4">
+              <h2 className="font-display text-2xl leading-tight font-bold uppercase">{title}</h2>
+              <form method="dialog">
+                <button aria-label="Close" className={iconButton}>
+                  <CloseIcon />
+                </button>
+              </form>
+            </header>
+            <div className="mt-3 text-sm text-fg-muted">{children}</div>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 

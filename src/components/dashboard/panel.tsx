@@ -5,6 +5,7 @@ import { cn, NAV_FORWARD } from "@/lib/navigation";
 /** Standard content container for dashboard sections. */
 export function Panel({
   title,
+  titleAction,
   description,
   action,
   className,
@@ -12,6 +13,8 @@ export function Panel({
   children,
 }: {
   title: string;
+  /** Small control right after the title, e.g. an InfoButton */
+  titleAction?: React.ReactNode;
   description?: string;
   action?: { href: string; label: string };
   className?: string;
@@ -23,9 +26,12 @@ export function Panel({
     <section className={cn("rounded-card border border-border bg-surface p-5 shadow-card sm:p-6", className)}>
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-display text-xl leading-tight font-bold tracking-tight uppercase sm:text-2xl">
-            {title}
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2 className="font-display text-xl leading-tight font-bold tracking-tight uppercase sm:text-2xl">
+              {title}
+            </h2>
+            {titleAction}
+          </div>
           {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
         </div>
         {action && (
