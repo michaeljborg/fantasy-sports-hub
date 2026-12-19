@@ -112,7 +112,7 @@ Requests go through `yahooGet()` (`client.ts`), and `parse.ts` flattens Yahoo's 
 
 ## How Yahoo data is saved and loaded
 
-With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib/yahoo/snapshots.ts`). Pages use the saved copy until it's due. The next visit by anyone who can see it then fetches it fresh with that visitor's token; there's no scheduled job.
+With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib/yahoo/snapshots.ts`). Pages use the saved copy until it's due. The next visit by anyone who can see it then fetches it fresh with that visitor's token; there's no scheduled job. Rules for adding a new read: [YAHOO-DATA.md](docs/YAHOO-DATA.md).
 
 | Data | Refreshes |
 |---|---|
