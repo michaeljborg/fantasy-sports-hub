@@ -12,14 +12,18 @@ import {
   currentWeekOf,
   getDraft,
   getLeague,
+  getLeagueTotals,
   getMoves,
   getPowerRankings,
   getRoster,
   getSeasonStats,
   getTeamDetails,
   getThisWeek,
+  isHeadToHead,
+  scoresPoints,
   type LeagueInfo,
 } from "@/lib/yahoo/team";
+import { hasStats } from "./sections";
 
 /** Your leagues, once each, in team-list order. */
 const leaguesOf = (teams: YahooTeam[]) => [...new Map(teams.map((t) => [t.leagueKey, t])).values()];
@@ -42,6 +46,32 @@ export async function loadPowerRankings(leagueKey: string) {
     const [league, teams] = await Promise.all([getLeague(leagueKey), getMyTeams()]);
     const rankings = await getPowerRankings(league);
     return { league, rankings, myTeamKeys: teams.map((t) => t.teamKey) };
+  });
+}
+
+/**
+ * Every team's season totals, and its win-loss per category in head-to-head
+ * category leagues. `null` when the league has no Stats tab (football).
+ */
+export async function loadLeagueStats(leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return load(leagueKey, undefined, async () => {
+    const [league, teams] = await Promise.all([getLeague(leagueKey), getMyTeams()]);
+    if (!hasStats(league.sport)) return null;
+    const hasWinLoss = isHeadToHead(league) && !scoresPoints(league);
+    const [totals, weekly] = await Promise.all([
+      getLeagueTotals(leagueKey),
+      // Saved with the power rankings. Totals still show if this fails.
+      hasWinLoss ? getPowerRankings(league).catch(fallbackTo(null)) : null,
+    ]);
+    return {
+      league,
+      totals,
+      hasWinLoss,
+      winLoss: weekly && { weeks: weekly.weeks, records: weekly.categoryRecords ?? {} },
+      myTeamKeys: teams.map((t) => t.teamKey),
+    };
   });
 }
 

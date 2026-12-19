@@ -80,6 +80,12 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** profile links and tabs aren't prefetched, because a 12-team league would mean dozens of Yahoo calls. A profile's first open shows a skeleton.
 - **Files:** `src/lib/my-leagues/`, `src/components/my-leagues/`, `src/app/my-leagues/`
 
+### 2.6 League stats: win-loss is computed and saved with the power rankings
+- **Decision:** the Stats tab works out each team's record per category by comparing the two teams in every matchup, from the same weekly scoreboards as the power rankings. Both are saved in one snapshot. Totals reuse the saved season totals.
+- **Why:** the app had no per-category record to read, and a separate read would repeat about 20 scoreboard calls per league.
+- **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily.
+- **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)

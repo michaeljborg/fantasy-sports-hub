@@ -1,6 +1,7 @@
 import { leagueSlug, teamNumberOf } from "@/lib/my-teams/slug";
 import { leagueKeyOf } from "@/lib/yahoo/keys";
 import { sections, type SectionId } from "@/lib/my-teams/sections";
+import type { SportId } from "@/lib/fantasy/types";
 
 export const MY_LEAGUES_BASE = "/my-leagues";
 
@@ -8,7 +9,11 @@ export const MY_LEAGUES_BASE = "/my-leagues";
 export const leagueSections = [
   { id: "overview", label: "Overview", path: "" },
   { id: "power-rankings", label: "Power Rankings", path: "/power-rankings" },
+  { id: "stats", label: "Stats", path: "/stats" },
 ] as const;
+
+/** Yahoo has no league stats page for football, so neither do we. */
+export const hasStats = (sport?: SportId) => sport !== "football";
 
 export type LeagueSectionId = (typeof leagueSections)[number]["id"];
 
