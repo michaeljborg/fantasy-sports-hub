@@ -8,6 +8,7 @@ export function Panel({
   titleAction,
   description,
   action,
+  controls,
   className,
   bodyClassName,
   children,
@@ -17,6 +18,8 @@ export function Panel({
   titleAction?: React.ReactNode;
   description?: string;
   action?: { href: string; label: string };
+  /** Controls for the content, on the right of the title row, e.g. a view switcher */
+  controls?: React.ReactNode;
   className?: string;
   /** Classes for the content area under the header */
   bodyClassName?: string;
@@ -44,6 +47,7 @@ export function Panel({
             <ArrowUpRightIcon className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         )}
+        {controls && <div className="shrink-0">{controls}</div>}
       </header>
       <div className={cn("mt-5", bodyClassName)}>{children}</div>
     </section>
