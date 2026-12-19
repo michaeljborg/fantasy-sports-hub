@@ -83,7 +83,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 ### 2.6 League stats: win-loss is computed and saved with the power rankings
 - **Decision:** the Stats tab works out each team's record per category by comparing the two teams in every matchup, from the same weekly scoreboards as the power rankings. Both are saved in one snapshot. Totals reuse the saved season totals.
 - **Why:** the app had no per-category record to read, and a separate read would repeat about 20 scoreboard calls per league.
-- **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily.
+- **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily. Where the scoreboard has no stats (points leagues), each week needs a second call; if any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
 ---

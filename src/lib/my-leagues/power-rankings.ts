@@ -22,10 +22,11 @@ import type { Record3, StatCategory } from "@/lib/yahoo/team";
  * rankings saved by an older algorithm are never read again.
  * 2: category leagues count every category as its own result.
  * 3: adds `categoryRecords`.
+ * 4: `categoryRecords` in points leagues too.
  */
-export const POWER_RANKINGS_VERSION = 3;
+export const POWER_RANKINGS_VERSION = 4;
 
-/** One team's score in one week, as Yahoo's scoreboard reports it. */
+/** One team's score in one week, as Yahoo reports it. */
 export type WeekTeamScore = { teamKey: string; points?: number; stats: Record<string, string> };
 
 /** `matchups` holds the team keys that actually played each other. */
@@ -39,11 +40,11 @@ export type PowerRankings = {
   sport?: SportId;
   /** Finished regular-season weeks that were counted, ascending */
   weeks: number[];
-  /** False when a week that should be over wasn't final at Yahoo yet; it's re-checked hourly */
+  /** False when a finished week wasn't final at Yahoo yet or its stats failed to load; it's re-checked hourly */
   complete: boolean;
   /** `weekly[i]` is the record in `weeks[i]`; missing when the team had no score that week */
   teams: { teamKey: string; weekly: (Record3 | null)[] }[];
-  /** Against scheduled opponents only, over `weeks`; null in a points league */
+  /** Against scheduled opponents only, over `weeks`; null if a week's stats are missing, or football */
   categoryRecords: CategoryRecords | null;
 };
 
@@ -129,14 +130,21 @@ export function buildCategoryRecords(weeks: WeekScores[], categories: StatCatego
   return records;
 }
 
-/** All-play records for every counted week. `categories` is null in a points league. */
+/** True when every team has stats for the week; a partial week would give wrong records. */
+export const hasWeekStats = (week: WeekScores) =>
+  week.teams.length > 0 && week.teams.every((t) => Object.values(t.stats).some((v) => v !== ""));
+
+/**
+ * All-play records for every counted week, by points or by category, and
+ * win-loss per category if `withRecords`.
+ */
 export function buildPowerRankings(
   weeks: WeekScores[],
-  categories: StatCategory[] | null,
+  categories: StatCategory[],
   teamKeys: string[],
-  meta: { sport?: SportId; complete: boolean },
+  meta: { sport?: SportId; complete: boolean; points: boolean; withRecords: boolean },
 ): PowerRankings {
-  const compare = categories ? byCategories(categories) : byPoints;
+  const compare = meta.points ? byPoints : byCategories(categories);
   const sorted = [...weeks].sort((a, b) => a.week - b.week);
   const perWeek = sorted.map((w) => allPlayWeek(w.teams, compare));
   return {
@@ -144,7 +152,8 @@ export function buildPowerRankings(
     weeks: sorted.map((w) => w.week),
     complete: meta.complete,
     teams: teamKeys.map((teamKey) => ({ teamKey, weekly: perWeek.map((records) => records.get(teamKey) ?? null) })),
-    categoryRecords: categories && buildCategoryRecords(sorted, categories),
+    categoryRecords:
+      meta.withRecords && sorted.every(hasWeekStats) ? buildCategoryRecords(sorted, categories) : null,
   };
 }
 

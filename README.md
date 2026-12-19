@@ -25,7 +25,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 **My Leagues** (`/my-leagues/<league>`) has three tabs (two in football):
 - **Overview:** the league's standings and settings
 - **Power Rankings:** an alternate standings, seeded by each team's all-play record: every week, each team is compared with every other team, as if it had played the whole league. Points leagues compare weekly points; category leagues count each category against each opponent as its own result. Regular-season weeks only. ▲/▼ shows how far a team is seeded above or below its real standing, and the dashed line marks the playoff cutoff. The info button next to the title explains the math and each column.
-- **Stats:** every team's numbers per scoring category, like Yahoo's league stats page. **Win-Loss** is each team's record per category in its real matchups (head-to-head category leagues, final regular-season weeks); **Totals** is season totals. Hockey shows skater and goalie categories side by side in one table. Yahoo has no such page for football, so football leagues have no Stats tab.
+- **Stats:** every team's numbers per scoring category, like Yahoo's league stats page. **Win-Loss** is each team's record per category in its real matchups (head-to-head leagues, final regular-season weeks); **Totals** is season totals. Hockey shows skater and goalie categories side by side in one table. Click a column heading to sort by it: best first, then worst first, then back to standings order. Yahoo has no such page for football, so football leagues have no Stats tab.
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
@@ -96,6 +96,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/teams;team_keys=…/standings` | Rank and W-L-T per team (optional) | `api.ts` → `getStandings()` |
 | `/league/{league_key};out=settings,standings` | League settings, scoring categories, standings | `team.ts` → `getLeague()` |
 | `/league/{league_key}/scoreboard;week={week}` | Every team's score and opponent that week, for power rankings and win-loss per category (one call per week, four at a time) | `team.ts` → `fetchWeekScores()` |
+| `/league/{league_key}/teams/stats;type=week;week={week}` | Every team's stats that week, for win-loss per category. Only when the scoreboard leaves them out (one more call per week) | `team.ts` → `fetchWeekStats()` |
 | `/league/{league_key}/teams/stats` | All teams' season totals, for the league Stats tab and each team's rank per category | `team.ts` → `getLeagueTotals()` |
 | `/team/{team_key}` | Waivers, FAAB, moves, trades, draft grade, managers | `team.ts` → `getTeamDetails()` |
 | `/team/{team_key}/matchups;weeks={week}` | This week's opponent (no scores) | `team.ts` → `getThisWeek()` |

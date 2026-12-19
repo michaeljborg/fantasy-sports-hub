@@ -20,7 +20,6 @@ import {
   getTeamDetails,
   getThisWeek,
   isHeadToHead,
-  scoresPoints,
   type LeagueInfo,
 } from "@/lib/yahoo/team";
 import { hasStats } from "./sections";
@@ -51,7 +50,7 @@ export async function loadPowerRankings(leagueKey: string) {
 
 /**
  * Every team's season totals, and its win-loss per category in head-to-head
- * category leagues. `null` when the league has no Stats tab (football).
+ * leagues. `null` when the league has no Stats tab (football).
  */
 export async function loadLeagueStats(leagueKey: string) {
   "use cache: private";
@@ -59,7 +58,7 @@ export async function loadLeagueStats(leagueKey: string) {
   return load(leagueKey, undefined, async () => {
     const [league, teams] = await Promise.all([getLeague(leagueKey), getMyTeams()]);
     if (!hasStats(league.sport)) return null;
-    const hasWinLoss = isHeadToHead(league) && !scoresPoints(league);
+    const hasWinLoss = isHeadToHead(league);
     const [totals, weekly] = await Promise.all([
       getLeagueTotals(leagueKey),
       // Saved with the power rankings. Totals still show if this fails.
@@ -69,7 +68,7 @@ export async function loadLeagueStats(leagueKey: string) {
       league,
       totals,
       hasWinLoss,
-      winLoss: weekly && { weeks: weekly.weeks, records: weekly.categoryRecords ?? {} },
+      winLoss: weekly?.categoryRecords ? { weeks: weekly.weeks, records: weekly.categoryRecords } : null,
       myTeamKeys: teams.map((t) => t.teamKey),
     };
   });
