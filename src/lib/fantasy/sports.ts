@@ -12,6 +12,3 @@ export const basketballCategories: Category[] = [
   { key: "blk", label: "BLK", name: "Blocks", format: "count", closeMargin: 2 },
   { key: "to", label: "TO", name: "Turnovers", format: "count", lowerIsBetter: true, closeMargin: 3 },
 ];
-
-/** PG, SG, G, SF, PF, F, C, C, UTIL, UTIL */
-export const BASKETBALL_STARTING_SLOTS = 10;

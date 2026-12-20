@@ -57,23 +57,6 @@ export function score(results: CategoryResult[]) {
   };
 }
 
-/** Players with a game each day, excluding anyone ruled out. */
-export function activeByDay(players: Player[], days: number) {
-  return Array.from(
-    { length: days },
-    (_, day) =>
-      players.filter((p) => p.status !== "out" && p.games.includes(day)).length,
-  );
-}
-
-export type DayCall = "sit" | "full" | "open";
-
-export function dayCall(active: number, slots: number): DayCall {
-  if (active > slots) return "sit";
-  if (active < slots) return "open";
-  return "full";
-}
-
 export function gamesFrom(players: Player[], fromDay: number) {
   return players
     .filter((p) => p.status !== "out")
