@@ -5,7 +5,14 @@ import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 import { cn, NAV_BACK, NAV_FORWARD } from "@/lib/navigation";
 
-export type TabItem = { id: string; label: string; href: string; badge?: string };
+export type TabItem = {
+  id: string;
+  label: string;
+  href: string;
+  badge?: string;
+  /** The tab has pages of its own under `href`, and stays active on them. */
+  nested?: boolean;
+};
 
 type Props = {
   items: TabItem[];
@@ -19,7 +26,9 @@ type Props = {
  */
 export function SectionTabs(props: Props) {
   const pathname = usePathname();
-  const current = props.items.findIndex((item) => item.href === pathname);
+  const current = props.items.findIndex(
+    (item) => item.href === pathname || (item.nested && pathname.startsWith(`${item.href}/`)),
+  );
   return <SectionTabsView {...props} current={current} />;
 }
 

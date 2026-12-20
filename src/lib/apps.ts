@@ -55,10 +55,10 @@ export const apps: FantasyApp[] = [
     name: "Weekly Matchup",
     shortName: "Matchup",
     href: "/weekly-matchup",
-    tagline: "H2H 9-Cat Basketball",
+    tagline: "Your team this week",
     description:
-      "See which categories you're winning, which are close, and which a streamer could flip.",
-    tags: ["Categories", "Sit / start", "Streamers"],
+      "See this week's score, who on your roster is producing or hurt, and where your team ranks in the league.",
+    tags: ["Score", "Roster", "Season profile"],
     accent: PRIMARY,
     status: "ready",
   },

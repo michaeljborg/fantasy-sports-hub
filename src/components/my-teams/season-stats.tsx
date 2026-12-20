@@ -4,7 +4,7 @@ import { pointsText, tierOf, tierText } from "@/lib/my-teams/format";
 import { cn } from "@/lib/navigation";
 import type { LeagueInfo, SeasonStats as Stats, StandingRow } from "@/lib/yahoo/team";
 
-type Line = { id: string; label: string; name: string; value: string; rank?: number; of: number };
+export type Line = { id: string; label: string; name: string; value: string; rank?: number; of: number };
 
 const gamesOf = (row: StandingRow) => (row.record ? row.record.w + row.record.l + row.record.t : 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -20,7 +20,7 @@ function rankAmong(mine: number, all: number[], higherIsBetter: boolean) {
  * football points leagues as "head" like category leagues, so the scoring type
  * can't be trusted here.
  */
-function pointsLines(league: LeagueInfo, teamKey: string): Line[] {
+export function pointsLines(league: LeagueInfo, teamKey: string): Line[] {
   const me = league.standings.find((r) => r.teamKey === teamKey);
   if (me?.pointsFor === undefined) return [];
   const games = gamesOf(me);

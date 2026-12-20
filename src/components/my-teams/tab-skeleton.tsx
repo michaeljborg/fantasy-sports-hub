@@ -22,7 +22,7 @@ function PanelSkeleton({ rows = 5, className }: { rows?: number; className?: str
  * Shown the moment a tab is clicked, while its data streams in, so switching
  * tabs responds immediately.
  */
-export function TabSkeleton({ variant = "list" }: { variant?: "overview" | "list" }) {
+export function TabSkeleton({ variant = "list" }: { variant?: "overview" | "list" | "matchup" }) {
   return (
     <div aria-busy="true" aria-label="Loading" className="space-y-6">
       {variant === "overview" ? (
@@ -35,6 +35,15 @@ export function TabSkeleton({ variant = "list" }: { variant?: "overview" | "list
               <PanelSkeleton rows={4} />
             </div>
           </div>
+        </>
+      ) : variant === "matchup" ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Block key={i} className="h-44 rounded-card" />
+            ))}
+          </div>
+          <PanelSkeleton rows={12} />
         </>
       ) : (
         <PanelSkeleton rows={8} />

@@ -69,7 +69,7 @@ const byPoints: Compare = (a, b) => {
 const statValue = (value: string | undefined) => (value === undefined || value.trim() === "" ? NaN : Number(value));
 
 /** `a`'s result against `b` in one category, or undefined if either has no value. */
-function categoryResult(c: StatCategory, a: WeekTeamScore, b: WeekTeamScore): Record3 | undefined {
+export function categoryResult(c: StatCategory, a: WeekTeamScore, b: WeekTeamScore): Record3 | undefined {
   const x = statValue(a.stats[c.id]);
   const y = statValue(b.stats[c.id]);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;

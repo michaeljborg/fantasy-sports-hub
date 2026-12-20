@@ -1,0 +1,111 @@
+import { Panel } from "@/components/dashboard/panel";
+import { RadarChart } from "@/components/dashboard/radar-chart";
+import { pointsLines } from "@/components/my-teams/season-stats";
+import { Tile } from "@/components/my-teams/standings";
+import { ordinal } from "@/lib/fantasy/format";
+import { tierOf, tierText } from "@/lib/my-teams/format";
+import { cn } from "@/lib/navigation";
+import { num } from "@/lib/yahoo/parse";
+import type { CategoryStat, LeagueInfo, SeasonStats } from "@/lib/yahoo/team";
+
+type Ranked = CategoryStat & { rank: number };
+
+/**
+ * Where the team ranks in the league: points for and against in points
+ * leagues, and every scoring category where Yahoo has season totals (not in
+ * football).
+ */
+export function SeasonProfile({
+  league,
+  season,
+  teamKey,
+}: {
+  league: LeagueInfo;
+  season: SeasonStats | null;
+  teamKey: string;
+}) {
+  const points = pointsLines(league, teamKey);
+  const categories = (season?.categories ?? []).filter((c): c is Ranked => c.rank !== undefined);
+  if (!points.length && !categories.length) return null;
+
+  return (
+    <Panel title="Season profile" description="Where your team ranks in the league" bodyClassName="space-y-6">
+      {points.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {points.map((l) => (
+            <div key={l.id} title={l.name}>
+              <Tile label={l.label} value={l.value} detail={l.rank && `${ordinal(l.rank)} of ${l.of}`} />
+            </div>
+          ))}
+        </div>
+      )}
+      {categories.length > 0 && (
+        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10">
+          {/* Fewer than three categories don't make a shape. */}
+          {categories.length > 2 && <RankChart categories={categories} />}
+          <RankTable categories={categories} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** Spider chart: 1st place on the outer edge, last place at the center. */
+function RankChart({ categories }: { categories: Ranked[] }) {
+  const { of } = categories[0];
+  const strength = (rank: number) => (of > 1 ? (of - rank) / (of - 1) : 1);
+  const third = of / 3;
+  const axes = categories.map(({ category, rank }) => ({
+    key: category.id,
+    label: category.label,
+    value: strength(rank),
+    figure: ordinal(rank),
+    detail: `${category.name}: ${ordinal(rank)} of ${of}`,
+  }));
+  return (
+    <RadarChart
+      axes={axes}
+      rings={[strength(third + 0.5), strength(of - third + 0.5)]}
+      label={`Season category ranks: ${axes.map((a) => `${a.label} ${a.figure}`).join(", ")}`}
+    />
+  );
+}
+
+function RankTable({ categories }: { categories: Ranked[] }) {
+  return (
+    <table className="w-full text-sm tabular-nums">
+      <thead>
+        <tr className="border-b border-border text-xs text-fg-subtle">
+          <th scope="col" className="w-14 pb-2 text-left font-medium">Rank</th>
+          <th scope="col" className="pb-2 text-left font-medium">Category</th>
+          <th scope="col" className="w-16 pb-2 text-right font-medium">You</th>
+          <th scope="col" title="League average" className="w-16 pb-2 text-right font-medium">Average</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {categories.map(({ category, value, rank, of, average }) => (
+          <tr key={category.id}>
+            <td className={cn("py-2 font-display text-2xl leading-none font-extrabold", tierText[tierOf(rank, of)])}>
+              {ordinal(rank)}
+            </td>
+            <th scope="row" className="max-w-0 truncate py-2 text-left font-normal">
+              <span className="font-semibold">{category.label}</span>
+              <span className="ml-2 text-fg-muted">{category.name}</span>
+            </th>
+            <td className="py-2 text-right font-semibold">
+              <span className="sr-only">{comparedText(num(value), num(average))}</span>
+              {value}
+            </td>
+            <td className="py-2 text-right text-fg-muted">{average ?? "–"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** For screen readers, next to the team's value. */
+function comparedText(mine?: number, average?: number) {
+  if (mine === undefined || average === undefined || mine === average) return "";
+  return `${mine > average ? "Above" : "Below"} the league average: `;
+}

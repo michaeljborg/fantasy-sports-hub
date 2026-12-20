@@ -4,9 +4,8 @@ import { OutcomeBadge, outcomeStyles } from "@/components/dashboard/outcome";
 import { Panel } from "@/components/dashboard/panel";
 import { PageTransition } from "@/components/page-transition";
 import type { CategoryResult, Outcome } from "@/lib/fantasy/analysis";
-import { loadDashboard } from "@/lib/fantasy/dashboard";
+import { getDashboard } from "@/lib/fantasy/dashboard";
 import { formatGap, formatRecord, formatStat } from "@/lib/fantasy/format";
-import { sectionHref } from "@/lib/fantasy/sections";
 import { cn } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Matchup" };
@@ -22,8 +21,8 @@ function leadText(r: CategoryResult) {
   return `${r.lead > 0 ? "Up" : "Down"} ${formatGap(r.category, r.gap)}`;
 }
 
-export default async function MatchupPage({ params }: PageProps<"/weekly-matchup/[team]/matchup">) {
-  const d = await loadDashboard(params);
+export default function MatchupPage() {
+  const d = getDashboard();
   const { me, opponent } = d.matchup;
   const { wins, losses, ties } = d.score;
   const close = d.results.filter((r) => r.outcome === "close");
@@ -90,7 +89,7 @@ export default async function MatchupPage({ params }: PageProps<"/weekly-matchup
 
         {/* Side rail */}
         <div className="grid content-start gap-6">
-          <Panel title="Flip watch" description="Close categories and what it takes to swing them." action={{ href: sectionHref(d.team.id, "waivers"), label: "Find streamers" }}>
+          <Panel title="Flip watch" description="Close categories and what it takes to swing them.">
             <ul className="grid gap-3">
               {close.map((r) => (
                 <li key={r.category.key} className="flex items-baseline justify-between gap-3 text-sm">

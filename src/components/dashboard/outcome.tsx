@@ -1,5 +1,4 @@
 import type { Outcome } from "@/lib/fantasy/analysis";
-import type { PlayerStatus } from "@/lib/fantasy/types";
 import { cn } from "@/lib/navigation";
 
 /** One place for win / close / lose colors. Literal class names for Tailwind. */
@@ -17,20 +16,6 @@ export function OutcomeBadge({ outcome, className }: { outcome: Outcome; classNa
   return (
     <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", s.soft, className)}>
       {s.label}
-    </span>
-  );
-}
-
-export function StatusTag({ status }: { status: PlayerStatus }) {
-  if (status === "healthy") return null;
-  return (
-    <span
-      className={cn(
-        "rounded px-1 py-px text-[10px] leading-none font-bold",
-        status === "out" ? "bg-danger/15 text-danger" : "bg-warning/18 text-warning",
-      )}
-    >
-      {status === "out" ? "OUT" : "DTD"}
     </span>
   );
 }

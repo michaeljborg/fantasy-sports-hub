@@ -93,6 +93,12 @@ export function weekCutoff(sport: SportId, now = new Date()) {
   return easternToUtc(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), CUTOFF_HOUR);
 }
 
+/** Today's date in Eastern time, "YYYY-MM-DD". */
+export function easternToday(now = new Date()) {
+  const { year, month, day } = partsIn(now);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+
 /** Latest 06:00 ET at or before `now`. */
 export function dayCutoff(now = new Date()) {
   const p = partsIn(now);

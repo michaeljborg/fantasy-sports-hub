@@ -17,6 +17,7 @@ import {
 } from "@/lib/my-leagues/power-rankings";
 import { hasStats } from "@/lib/my-leagues/sections";
 import { fallbackTo } from "@/lib/next-errors";
+import { fetchWeekGames } from "@/lib/schedule";
 import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
 import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
@@ -83,6 +84,8 @@ export type LeagueInfo = {
   };
   /** Scoring categories only (display-only stats like FGM/A are left out) */
   categories: StatCategory[];
+  /** Every roster slot, one entry each, e.g. ["PG", "Util", "Util", "BN", "IL"] */
+  rosterSlots: string[];
   standings: StandingRow[];
 };
 
@@ -184,6 +187,9 @@ async function fetchLeague(leagueKey: string): Promise<LeagueInfo> {
       tradeRatifyType: str(settings.trade_ratify_type),
     },
     categories: parseCategories(settings),
+    rosterSlots: list(settings.roster_positions, "roster_position")
+      .map(fields)
+      .flatMap((p) => new Array<string>(num(p.count) ?? 0).fill(str(p.position) ?? "")),
     standings,
   };
 }
@@ -198,6 +204,8 @@ export type CategoryStat = {
   value: string;
   rank?: number;
   of: number;
+  /** League average, written like `value` */
+  average?: string;
 };
 
 export type SeasonStats = { categories: CategoryStat[]; points?: number; pointsRank?: number; of: number };
@@ -229,6 +237,15 @@ function rankOf(mine: number | undefined, all: number[], higherIsBetter: boolean
   return 1 + all.filter((v) => (higherIsBetter ? v > mine : v < mine)).length;
 }
 
+/** The average of Yahoo's display values, with the same decimals and leading zero as they have. */
+function averageText(values: string[]) {
+  const shown = values.filter((v) => num(v) !== undefined);
+  if (!shown.length) return undefined;
+  const decimals = Math.max(...shown.map((v) => v.split(".")[1]?.length ?? 0));
+  const text = (shown.reduce((sum, v) => sum + Number(v), 0) / shown.length).toFixed(decimals);
+  return shown.some((v) => v.startsWith(".")) ? text.replace(/^0\./, ".") : text;
+}
+
 function computeSeasonStats(
   league: LeagueInfo,
   totals: Record<string, TeamTotals>,
@@ -247,6 +264,7 @@ function computeSeasonStats(
         value: mine!.stats[category.id],
         rank: rankOf(num(mine!.stats[category.id]), all, category.higherIsBetter),
         of,
+        average: averageText(others.map((t) => t.stats[category.id] ?? "")),
       };
     });
 
@@ -383,17 +401,64 @@ function parsePlayer(p: Obj): RosterPlayer {
 const playersOf = (collection: unknown) =>
   list(collection, "player").map(fields).map(parsePlayer).filter((p) => p.playerKey);
 
-/** The current roster with season stats. Falls back to the plain roster if Yahoo rejects the stats chain. */
+/** The player's stats are for another period than the one asked for, so they'd be mislabeled. */
+function isOtherPeriod(player: Obj, period: "season" | "week") {
+  const coverage = str(child(player.player_stats, "coverage_type"));
+  return coverage !== undefined && coverage !== period;
+}
+
+/**
+ * The current roster with season stats. Falls back to the plain roster if Yahoo
+ * rejects the stats chain. Without `type=season`, Yahoo sends today's stats
+ * (basketball, hockey) or this week's (football).
+ */
 async function fetchRoster(teamKey: string): Promise<RosterPlayer[]> {
   let content;
   try {
-    content = await yahooGet(`/team/${teamKey}/roster/players/stats`);
+    content = await yahooGet(`/team/${teamKey}/roster/players/stats;type=season`);
   } catch (error) {
     if (!(error instanceof YahooApiError)) throw error;
     content = await yahooGet(`/team/${teamKey}/roster`);
   }
-  const roster = fields(content.team).roster;
-  return playersOf(child(roster, "players"));
+  return list(child(fields(content.team).roster, "players"), "player")
+    .map(fields)
+    .map((p) => (isOtherPeriod(p, "season") ? { ...parsePlayer(p), stats: {}, points: undefined } : parsePlayer(p)))
+    .filter((p) => p.playerKey);
+}
+
+/** The lineup on one day ("YYYY-MM-DD"), without stats. */
+async function fetchRosterDay(teamKey: string, day: string): Promise<RosterPlayer[]> {
+  const content = await yahooGet(`/team/${teamKey}/roster;date=${day}`);
+  const players = list(child(fields(content.team).roster, "players"), "player").map(fields);
+  const isOtherDay = (p: Obj) => (str(child(p.selected_position, "date")) ?? day) !== day;
+  if (players.some(isOtherDay)) throw new Error(`Yahoo didn't send the lineup for ${day}`);
+  return (
+    players
+      .map(parsePlayer)
+      .filter((p) => p.playerKey)
+      // Injuries are as of now, not that day.
+      .map((p) => ({ ...p, status: undefined, statusFull: undefined, injuryNote: undefined }))
+  );
+}
+
+/** One player's stats for a week, as Yahoo displays them. */
+export type PlayerWeek = Pick<RosterPlayer, "stats" | "points">;
+
+/** This week's stats for everyone on the roster, by player key. Null if Yahoo has no weekly stats for them. */
+async function fetchRosterWeek(teamKey: string, week: number): Promise<Record<string, PlayerWeek> | null> {
+  let content;
+  try {
+    content = await yahooGet(`/team/${teamKey}/roster/players/stats;type=week;week=${week}`);
+  } catch (error) {
+    // Yahoo doesn't support the request: save that, instead of asking again on every visit.
+    if (error instanceof YahooApiError && error.status === 400) return null;
+    throw error;
+  }
+  const players = list(child(fields(content.team).roster, "players"), "player").map(fields);
+  if (!players.length || players.some((p) => isOtherPeriod(p, "week"))) return null;
+  return Object.fromEntries(
+    players.map(parsePlayer).map(({ playerKey, stats, points }) => [playerKey, { stats, points }]),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -549,8 +614,11 @@ async function fetchPending(teamKey: string, leagueKey: string): Promise<Transac
 /** Points leagues have points for in the standings; category leagues never do. */
 export const scoresPoints = (league: LeagueInfo) => league.standings.some((r) => r.pointsFor !== undefined);
 
-/** Every team's score in one week, and whether Yahoo has the week as final. */
-async function fetchWeekScores(leagueKey: string, week: number): Promise<WeekScores & { final: boolean }> {
+/** `final`: Yahoo has the week's results as final. */
+export type Scoreboard = WeekScores & { final: boolean };
+
+/** Every team's score in one week. */
+async function fetchWeekScores(leagueKey: string, week: number): Promise<Scoreboard> {
   const content = await yahooGet(`/league/${leagueKey}/scoreboard;week=${week}`);
   const scoreboard = fields(content.league).scoreboard;
   const matchups = list(child(scoreboard, "matchups"), "matchup").map(fields);
@@ -581,7 +649,7 @@ async function fetchWeekStats(leagueKey: string, week: number): Promise<Record<s
 }
 
 /** Runs `fn` over `items`, at most `limit` at a time, keeping their order. */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
   const worker = async () => {
@@ -665,7 +733,8 @@ const sharedRead = <T>(opts: Omit<Options<T>, "shared">, fetcher: () => Promise<
 export const getLeague = cache((leagueKey: string) =>
   sharedRead(
     {
-      kind: "league",
+      // v2: adds rosterSlots.
+      kind: "league-v2",
       key: leagueKey,
       tier: (l: LeagueInfo) => (isHeadToHead(l) ? "weekly" : "daily"),
       sportOf: (l: LeagueInfo) => l.sport,
@@ -700,6 +769,18 @@ export const getThisWeek = cache((teamKey: string, week: number, sport?: SportId
   ),
 );
 
+/**
+ * Who each pro team plays on each day of a fantasy week (from ESPN, see
+ * @/lib/schedule). Daily, so postponed games are picked up. Saved per league
+ * like the Yahoo reads, because leagues can set their weeks differently.
+ */
+export const getWeekGames = cache((leagueKey: string, week: number, sport: SportId, start: string, end: string) =>
+  // v2: adds opponents.
+  sharedRead({ kind: "week-games-v2", key: `${leagueKey}:w${week}`, tier: "daily", trackAge: false }, () =>
+    fetchWeekGames(sport, start, end),
+  ),
+);
+
 /** Draft picks with player names. Weekly (they never change after the draft). */
 export const getDraft = cache((teamKey: string, leagueKey: string, sport?: SportId) =>
   sharedRead({ kind: "draft", key: teamKey, tier: "weekly", sport }, () => fetchDraft(teamKey, leagueKey)),
@@ -707,7 +788,43 @@ export const getDraft = cache((teamKey: string, leagueKey: string, sport?: Sport
 
 /** Roster, injuries and season stats. Hourly: injuries and lineups change daily. */
 export const getRoster = cache((teamKey: string) =>
-  sharedRead({ kind: "roster", key: teamKey, tier: "hourly" }, () => fetchRoster(teamKey)),
+  // v2: v1 rows hold one day's or one week's stats instead of the season's.
+  sharedRead({ kind: "roster-v2", key: teamKey, tier: "hourly" }, () => fetchRoster(teamKey)),
+);
+
+/**
+ * The lineup on a past day. It can't change any more, so this uses the slowest
+ * tier. Saved per user: only your own teams show it.
+ */
+export const getRosterDay = cache((teamKey: string, day: string, sport?: SportId) =>
+  // v2: v1 rows have another shape, with stats.
+  leagueRead({ kind: "roster-day-v2", key: `${teamKey}:d${day}`, tier: "weekly", sport }, () =>
+    fetchRosterDay(teamKey, day),
+  ),
+);
+
+/** The roster's stats so far this week. Hourly, keyed by week. */
+export const getRosterWeek = cache((teamKey: string, week: number) =>
+  sharedRead({ kind: "roster-week", key: `${teamKey}:w${week}`, tier: "hourly" }, () =>
+    fetchRosterWeek(teamKey, week),
+  ),
+);
+
+/**
+ * Every matchup's score so far this week, saved once for the whole league.
+ * Hourly, keyed by week; weekly once it's final. Power rankings only save
+ * finished weeks, so they can't provide this.
+ */
+export const getScoreboard = cache((leagueKey: string, week: number, sport?: SportId) =>
+  sharedRead(
+    {
+      kind: "scoreboard",
+      key: `${leagueKey}:w${week}`,
+      tier: (s: Scoreboard) => (s.final ? "weekly" : "hourly"),
+      sport,
+    },
+    () => fetchWeekScores(leagueKey, week),
+  ),
 );
 
 /** Completed adds, drops and trades. Hourly. */
