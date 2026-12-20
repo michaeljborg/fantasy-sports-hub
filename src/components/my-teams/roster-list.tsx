@@ -25,19 +25,19 @@ export function PlayerStatus({ player }: { player: RosterPlayer }) {
 
 const INJURED_SLOTS = new Set(["IL", "IL+", "IR", "IR+", "NA"]);
 
-function groupOf(slot?: string) {
+export function groupOf(slot?: string) {
   if (slot === "BN") return "bench";
   if (slot && INJURED_SLOTS.has(slot)) return "injured";
   return "starters";
 }
 
-const GROUPS = [
+export const GROUPS = [
   { id: "starters", title: "Starters" },
   { id: "bench", title: "Bench" },
   { id: "injured", title: "Injured list" },
 ] as const;
 
-const POSITION_TYPE_LABEL: Record<string, string> = { P: "Skaters", G: "Goalies" };
+export const POSITION_TYPE_LABEL: Record<string, string> = { P: "Skaters", G: "Goalies" };
 
 /** The Roster tab: the list, or a note before the draft. */
 export function RosterTab({ league, players }: { league: LeagueInfo; players: RosterPlayer[] }) {

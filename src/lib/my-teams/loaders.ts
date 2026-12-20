@@ -64,8 +64,8 @@ export async function load<T>(
   }
 }
 
-/** My Teams only opens your own teams. */
-const loadMine = <T>(teamKey: string, leagueKey: string, read: () => Promise<T>) =>
+/** My Teams and Weekly Matchup only open your own teams. */
+export const loadMine = <T>(teamKey: string, leagueKey: string, read: () => Promise<T>) =>
   load(leagueKey, teamKey, async () => {
     await assertMyTeam(teamKey);
     return read();

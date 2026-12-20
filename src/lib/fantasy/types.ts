@@ -70,14 +70,6 @@ export type CategoryRank = {
   leagueAvg: number;
 };
 
-/** A team the user manages. One user can have several per sport. */
-export type UserTeam = {
-  /** URL slug */
-  id: string;
-  sport: SportId;
-  league: string;
-};
-
 /** Everything scraped for one of the user's teams. */
 export type TeamData = {
   roster: Player[];

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "@/components/icons";
 import { NAV_FORWARD } from "@/lib/navigation";
 
-/** Clickable preview of another dashboard section, used on My Team. */
+/** Clickable preview of another page, used on Weekly Matchup's My Team tab. */
 export function SummaryTile({
   title,
   href,

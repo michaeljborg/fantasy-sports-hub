@@ -1,0 +1,66 @@
+/**
+ * Data loaders for Weekly Matchup, cached in the visitor's browser like My
+ * Teams' (see src/lib/my-teams/loaders.ts). Only your own teams can be opened.
+ */
+import { cacheLife } from "next/cache";
+import { hasStats } from "@/lib/my-leagues/sections";
+import { loadMine, STALE_SECONDS } from "@/lib/my-teams/loaders";
+import { fallbackTo } from "@/lib/next-errors";
+import { getMyTeams } from "@/lib/yahoo/api";
+import {
+  currentWeekOf,
+  getLeague,
+  getRoster,
+  getRosterWeek,
+  getScoreboard,
+  getSeasonStats,
+  getTeamDetails,
+  getThisWeek,
+} from "@/lib/yahoo/team";
+import { matchupOf } from "./matchup";
+
+/** The team in the URL, all your teams (for the switchers) and the week's dates. */
+export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    // The week is optional here: the header still shows without it.
+    const [teams, league] = await Promise.all([getMyTeams(), getLeague(leagueKey).catch(fallbackTo(null))]);
+    const week = league ? currentWeekOf(league) : undefined;
+    return {
+      team: teams.find((t) => t.teamKey === teamKey)!,
+      teams,
+      week,
+      dates: week ? await getThisWeek(teamKey, week, league?.sport).catch(fallbackTo(null)) : null,
+    };
+  });
+}
+
+/** The My Team tab: this week's score, the roster, and the team's season ranks. */
+export async function loadMyTeam(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    // Only the roster is required: the page still renders if Yahoo rejects the rest.
+    const [players, weekStats, scoreboard, details, season] = await Promise.all([
+      getRoster(teamKey),
+      week ? getRosterWeek(teamKey, week).catch(fallbackTo(null)) : null,
+      week ? getScoreboard(leagueKey, week, league.sport).catch(fallbackTo(undefined)) : null,
+      getTeamDetails(teamKey).catch(fallbackTo(null)),
+      hasStats(league.sport) ? getSeasonStats(league, teamKey).catch(fallbackTo(null)) : null,
+    ]);
+    return {
+      league,
+      players,
+      weekStats,
+      /** Null: no opponent this week. Undefined: the scores couldn't be loaded. */
+      matchup: scoreboard && matchupOf(scoreboard, teamKey),
+      details,
+      season,
+    };
+  });
+}
+
+export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];

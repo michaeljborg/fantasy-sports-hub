@@ -8,6 +8,7 @@ import { LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
 import { TeamStatus } from "@/components/my-teams/team-info";
 import { ThisWeekCard } from "@/components/my-teams/this-week-card";
+import { teamHref as matchupHref } from "@/lib/fantasy/sections";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadOverview } from "@/lib/my-teams/loaders";
 
@@ -44,8 +45,7 @@ async function Overview({ params }: { params: TeamParams }) {
           <ThisWeekCard
             week={thisWeek}
             opponent={league.standings.find((r) => r.teamKey === thisWeek.opponent.teamKey)}
-            sport={league.sport}
-            own
+            href={matchupHref(slug)}
           />
         )}
         <div className="grid gap-6 lg:grid-cols-3">

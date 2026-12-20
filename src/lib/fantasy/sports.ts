@@ -1,16 +1,4 @@
-import type { Category, SportId } from "./types";
-
-export type Sport = {
-  id: SportId;
-  name: string;
-  available: boolean;
-};
-
-export const sports: Sport[] = [
-  { id: "basketball", name: "Basketball", available: true },
-  { id: "hockey", name: "Hockey", available: false },
-  { id: "football", name: "Football", available: false },
-];
+import type { Category } from "./types";
 
 /** Standard 9-cat H2H, in Yahoo's display order. */
 export const basketballCategories: Category[] = [

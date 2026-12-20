@@ -44,7 +44,6 @@ async function Overview({ params }: { params: ProfileParams }) {
           <ThisWeekCard
             week={thisWeek}
             opponent={league.standings.find((r) => r.teamKey === thisWeek.opponent.teamKey)}
-            sport={league.sport}
           />
         )}
         <div className="grid gap-6 lg:grid-cols-3">

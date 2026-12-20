@@ -12,12 +12,12 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 |---|---|
 | My Teams | Built, real Yahoo data |
 | My Leagues | Built, real Yahoo data |
-| Weekly Matchup | Built, mock data |
+| Weekly Matchup | My Team tab: real Yahoo data. Other tabs: sample data |
 | Draft Prep | Built, mock data |
 | Hall of Fame | Placeholder |
 
 **My Teams** (`/my-teams/<team>`) switches between your Yahoo teams. **View league** opens the team's league in My Leagues. It has four tabs:
-- **Overview:** this week's opponent (links to Weekly Matchup for basketball), standings (each team links to its profile), team status and season stats
+- **Overview:** this week's opponent (links to Weekly Matchup), standings (each team links to its profile), team status and season stats
 - **Roster:** players by slot, with injury status and season stats
 - **Draft:** your picks, and whether each player is still on your roster
 - **Activity:** pending claims and offers, plus your adds, drops and trades
@@ -28,6 +28,13 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 - **Stats:** every team's numbers per scoring category, like Yahoo's league stats page. **Win-Loss** is each team's record per category in its real matchups (head-to-head leagues, final regular-season weeks); **Totals** is season totals. Hockey shows skater and goalie categories side by side in one table. Click a column heading to sort by it: best first, then worst first, then back to standings order. Yahoo has no such page for football, so football leagues have no Stats tab.
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
+
+**Weekly Matchup** (`/weekly-matchup/<team>`) covers your own teams in all three sports, with a switcher for teams and one for sports. Only **My Team** is connected to Yahoo so far:
+- **Tiles:** this week's score, starters with an injury status, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
+- **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side.
+- **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
+
+The Matchup, Sit / Start, Waiver Wire and Trade Targets tabs show a made-up basketball team and are labeled **Sample**.
 
 ## Setup
 
@@ -95,12 +102,13 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/users;use_login=1/games;game_keys=nba,nfl,nhl/teams` and `/leagues` | Your current-season teams, league names and sizes | `api.ts` → `getMyTeams()` |
 | `/teams;team_keys=…/standings` | Rank and W-L-T per team (optional) | `api.ts` → `getStandings()` |
 | `/league/{league_key};out=settings,standings` | League settings, scoring categories, standings | `team.ts` → `getLeague()` |
-| `/league/{league_key}/scoreboard;week={week}` | Every team's score and opponent that week, for power rankings and win-loss per category (one call per week, four at a time) | `team.ts` → `fetchWeekScores()` |
+| `/league/{league_key}/scoreboard;week={week}` | Every team's score and opponent that week, for power rankings and win-loss per category (one call per week, four at a time), and the current week's score in Weekly Matchup | `team.ts` → `fetchWeekScores()` |
 | `/league/{league_key}/teams/stats;type=week;week={week}` | Every team's stats that week, for win-loss per category. Only when the scoreboard leaves them out (one more call per week) | `team.ts` → `fetchWeekStats()` |
 | `/league/{league_key}/teams/stats` | All teams' season totals, for the league Stats tab and each team's rank per category | `team.ts` → `getLeagueTotals()` |
 | `/team/{team_key}` | Waivers, FAAB, moves, trades, draft grade, managers | `team.ts` → `getTeamDetails()` |
 | `/team/{team_key}/matchups;weeks={week}` | This week's opponent (no scores) | `team.ts` → `getThisWeek()` |
-| `/team/{team_key}/roster/players/stats` | Roster with injuries and season stats (falls back to `/roster`) | `team.ts` → `getRoster()` |
+| `/team/{team_key}/roster/players/stats;type=season` | Roster with injuries and season stats (falls back to `/roster`). Without `type`, Yahoo sends today's stats (basketball, hockey) or this week's (football) | `team.ts` → `getRoster()` |
+| `/team/{team_key}/roster/players/stats;type=week;week={week}` | Each rostered player's stats this week | `team.ts` → `getRosterWeek()` |
 | `/team/{team_key}/draftresults` and `/league/{league_key}/players;player_keys=…` | Draft picks and player names (25 per request) | `team.ts` → `getDraft()` |
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
 | `/league/{league_key}/transactions;types=waiver,pending_trade;team_key=…` | Pending claims and trade offers (your own team only) | `team.ts` → `getPending()` |
@@ -119,7 +127,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 |---|---|
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
-| Roster, moves, pending claims and offers | At most hourly |
+| Roster, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
 - **Private:** your team list and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
@@ -132,6 +140,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls, fewer when My Teams or a league mate already loaded some.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
@@ -148,14 +157,16 @@ src/
     api/yahoo/raw/       Dev-only raw Yahoo JSON viewer
     my-teams/            My Teams pages and the Refresh action
     my-leagues/          League pages and team profiles
-  components/            Shared UI (my-teams/ and my-leagues/ for those apps)
+    weekly-matchup/      My Team tab; (sample)/ holds the tabs still on mock data
+  components/            Shared UI (my-teams/, my-leagues/ and weekly-matchup/ for those apps)
   lib/
     access.ts            Invite codes and the access cookie
     apps.ts              Apps shown on the home page
     my-teams/            My Teams loaders, URLs, tabs, formatting
     my-leagues/          My Leagues loaders, URLs and power rankings
+    weekly-matchup/      Weekly Matchup loaders and scoring (My Team tab)
     yahoo/               Yahoo auth, API client, parsing, saved snapshots
-    fantasy/, draft/     Weekly Matchup and Draft Prep (mock data)
+    fantasy/, draft/     Weekly Matchup's sample tabs and Draft Prep (mock data)
     db.ts                Neon Postgres client
     next-errors.ts       Rethrows Next's internal errors inside catch blocks
   proxy.ts               Invite gate, token refresh and user-ID backfill

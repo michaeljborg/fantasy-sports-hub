@@ -1,18 +1,15 @@
 /**
- * Everything the matchup dashboard renders comes through here, per team.
- * Today it reads mock fixtures; swap them for the scraper later.
+ * SAMPLE DATA for the Weekly Matchup tabs that aren't connected to Yahoo yet
+ * (Matchup, Sit / Start, Waiver Wire, Trade Targets). My Team uses real data:
+ * see src/lib/weekly-matchup/.
  */
-import { notFound } from "next/navigation";
 import { activeByDay, compareAll, gamesFrom, score } from "./analysis";
 import * as mock from "./mock-basketball";
 import { BASKETBALL_STARTING_SLOTS, basketballCategories } from "./sports";
-import { getUserTeam } from "./teams";
 
-/** Returns null for a team the user doesn't have. */
-export function getDashboard(teamId: string) {
-  const team = getUserTeam(teamId);
-  const data = mock.fixtures[teamId];
-  if (!team || !data) return null;
+/** The same made-up team for everyone. `slug` is the team in the URL, for links between the tabs. */
+function getDashboard(slug: string) {
+  const data = mock.sampleTeam;
 
   const categories = basketballCategories;
   const week = mock.week;
@@ -34,8 +31,7 @@ export function getDashboard(teamId: string) {
     .sort((a, b) => b.fit - a.fit);
 
   return {
-    team,
-    sport: team.sport,
+    team: { id: slug },
     categories,
     week,
     roster: data.roster,
@@ -59,15 +55,8 @@ export function getDashboard(teamId: string) {
   };
 }
 
-export type Dashboard = NonNullable<ReturnType<typeof getDashboard>>;
-
-/** For pages under /weekly-matchup/[team]: the dashboard, or a 404. */
+/** For the sample pages under /weekly-matchup/[team]. */
 export async function loadDashboard(params: Promise<{ team: string }>) {
   const { team } = await params;
-  return getDashboard(team) ?? notFound();
-}
-
-/** Team name for menus, without building the whole dashboard. */
-export function teamName(teamId: string) {
-  return mock.fixtures[teamId]?.matchup.me.name ?? teamId;
+  return getDashboard(team);
 }

@@ -44,7 +44,7 @@ Read docs/YAHOO-DATA.md before adding or changing any Yahoo read: one call per r
 - Use color tokens from `src/styles/theme.css`, never raw colors. Support light and dark.
 - Reuse `Panel`, `Empty`, `LoadError` and `TabSkeleton`.
 - Show the Yahoo attribution wherever Yahoo data appears.
-- Weekly Matchup and Draft Prep use mock data; don't present it as real.
+- Draft Prep and Weekly Matchup's `(sample)` tabs use mock data; don't present it as real.
 
 ## Docs
 

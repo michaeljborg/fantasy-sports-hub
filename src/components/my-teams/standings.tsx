@@ -9,7 +9,7 @@ import { teamSlug } from "@/lib/my-teams/slug";
 import { cn, NAV_FORWARD } from "@/lib/navigation";
 import type { LeagueInfo, StandingRow } from "@/lib/yahoo/team";
 
-function Tile({ label, value, detail }: { label: string; value: React.ReactNode; detail?: React.ReactNode }) {
+export function Tile({ label, value, detail }: { label: string; value: React.ReactNode; detail?: React.ReactNode }) {
   return (
     <div className="rounded-xl bg-surface-muted/60 px-4 py-3">
       <p className="text-xs text-fg-muted">{label}</p>

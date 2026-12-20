@@ -55,9 +55,8 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 ## 2. My Teams and My Leagues
 
 ### 2.1 Scope: team data, not matchup data
-- **Decision:** My Teams has four tabs (Overview, Roster, Draft, Activity). The only matchup content is a small "This week" card showing the opponent with no score. For your own basketball teams it links to Weekly Matchup.
+- **Decision:** My Teams has four tabs (Overview, Roster, Draft, Activity). The only matchup content is a small "This week" card showing the opponent with no score. For your own teams it links to Weekly Matchup.
 - **Why:** to keep the two apps separate. The card links across instead of duplicating the matchup view.
-- **Cost:** football and hockey cards don't link anywhere yet, because Weekly Matchup only supports basketball.
 
 ### 2.2 Home-page team cards open My Teams
 - **Decision:** clicking a team on the home page opens it in My Teams. "View on Yahoo" moved into the team header.
@@ -85,6 +84,21 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Why:** the app had no per-category record to read, and a separate read would repeat about 20 scoreboard calls per league.
 - **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily. Where the scoreboard has no stats (points leagues), each week needs a second call; if any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
+
+### 2.7 Weekly Matchup: My Team first, other tabs labeled as samples
+- **Decision:** the My Team tab uses real Yahoo data for basketball, hockey and football. The other four tabs keep their mock design, with a "Sample" badge and a notice, until each is built.
+- **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
+- **Changed from the mock:**
+  - No games per day: Yahoo's API has no pro schedule. The Sit / Start tile became injured starters.
+  - Totals instead of per-game averages: the saved Yahoo data has no games played.
+  - The waiver pickup and trade target tiles became waiver status and weakest categories, since there's nothing to base suggestions on yet.
+- **Cost:** the score and weekly stats can be up to an hour old; Refresh updates them.
+- **Files:** `src/lib/weekly-matchup/`, `src/components/weekly-matchup/`, `src/app/weekly-matchup/`
+
+### 2.8 Player stats always name their period (bug fix)
+- **Bug:** rosters were read from `/roster/players/stats` with no `type`. Yahoo then sends today's stats for basketball and hockey, and this week's for football, so My Teams and team profiles showed those as "Season stats".
+- **Decision:** ask for `type=season` or `type=week` explicitly, and leave stats out if Yahoo says they cover another period. The saved rosters' kind is now `roster-v2`, so the wrong ones are never read.
+- **Files:** `src/lib/yahoo/team.ts`
 
 ---
 
@@ -151,7 +165,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 ### 4.3 Short fade-in, no slide on My Teams tabs
 - **Decision:** tab content fades in over 0.2s, which reduced-motion settings disable. The sideways slide was removed from My Teams tab pages.
 - **Why:** the slide could replay when streamed content arrived. Note the diagnosis: the visible left-right movement turned out to be the scrollbar (4.4). Removing the slide didn't fix that.
-- **Cost:** My Teams tabs don't slide; Weekly Matchup tabs still do.
+- **Cost:** My Teams tabs don't slide; Weekly Matchup's sample tabs still do.
 
 ### 4.4 `scrollbar-gutter: stable`
 - **Decision:** the scrollbar's space is always reserved, in `src/app/globals.css`.
