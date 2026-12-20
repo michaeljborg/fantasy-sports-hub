@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { Empty, LoadError, SignInPrompt } from "@/components/my-teams/states";
-import { BackLink, TeamTabsPlaceholder } from "@/components/my-teams/team-chrome";
+import { BackLink, TeamHeaderSkeleton, TeamTabsPlaceholder } from "@/components/my-teams/team-chrome";
 import { PageTransition } from "@/components/page-transition";
-import { MatchupHeaderSkeleton } from "@/components/weekly-matchup/matchup-chrome";
 import { accentStyle, getApp } from "@/lib/apps";
 import { sections, teamHref } from "@/lib/fantasy/sections";
 import { toProblem } from "@/lib/my-teams/loaders";
@@ -36,7 +35,7 @@ function MatchupPageSkeleton() {
   return (
     <div style={accentStyle(app)} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8">
       <BackLink />
-      <MatchupHeaderSkeleton />
+      <TeamHeaderSkeleton />
       <TeamTabsPlaceholder labels={sections} />
     </div>
   );

@@ -22,7 +22,7 @@ import {
 } from "@/lib/yahoo/team";
 import { matchupOf } from "./matchup";
 
-/** The team in the URL, all your teams (for the switchers) and the week's dates. */
+/** The team in the URL, all your teams (for the switcher) and the week's dates. */
 export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
   "use cache: private";
   cacheLife({ stale: STALE_SECONDS });
