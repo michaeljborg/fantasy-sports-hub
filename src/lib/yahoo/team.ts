@@ -649,7 +649,7 @@ async function fetchWeekStats(leagueKey: string, week: number): Promise<Record<s
 }
 
 /** Runs `fn` over `items`, at most `limit` at a time, keeping their order. */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
   const worker = async () => {

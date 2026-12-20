@@ -37,7 +37,7 @@ My Team:
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
 Sit / Start:
-- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces. Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
+- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces, and the players benched each day who had a game (past days use that day's lineup, the rest your current one). Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
 - **Football** sets one lineup a week, so it lists starters who are hurt or on bye and haven't played yet, with the bench players who can fill each slot.
 
 The Matchup tab shows a made-up basketball team and is labeled **Sample**.
@@ -137,7 +137,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details, the game schedule; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
-| Lineups on past days | When first opened. They don't change, so they use the weekly refresh |
+| Lineups on past days | When Sit / Start is first opened: one call per past day of the week, up to 6. They don't change, so they use the weekly refresh |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
 - **Private:** your team list, past lineups, and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.

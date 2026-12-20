@@ -192,9 +192,9 @@ function RosterTable({ players, columns }: { players: RosterPlayer[]; columns: C
   );
 }
 
-export function PlayerCell({ player }: { player: RosterPlayer }) {
+export function PlayerCell({ player, width = "w-40 sm:w-56" }: { player: RosterPlayer; width?: string }) {
   return (
-    <span className="flex w-40 items-center gap-2.5 sm:w-56">
+    <span className={cn("flex items-center gap-2.5", width)}>
       <TeamLogo name={player.name} url={player.headshotUrl} size="sm" />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">

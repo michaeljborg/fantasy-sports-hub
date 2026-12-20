@@ -47,6 +47,12 @@ export function lineupDays(players: RosterPlayer[], rosterSlots: string[], week:
   });
 }
 
+/** Players on the bench who have a game on `day` and could have started. */
+export const benchedOn = (players: RosterPlayer[], week: WeekGames, day: string) =>
+  players.filter(
+    (p) => groupOf(p.slot) === "bench" && canStart(p) && gameDays(week, p.proTeam).includes(week.days.indexOf(day)),
+  );
+
 /** The days from `today` on when someone with a game has to be benched. */
 export const decisionDays = (players: RosterPlayer[], rosterSlots: string[], week: WeekGames, today: string) =>
   lineupDays(players, rosterSlots, week).filter((d) => d.day >= today && d.sit > 0);

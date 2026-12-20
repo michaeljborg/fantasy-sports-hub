@@ -6,6 +6,7 @@ import { cacheLife } from "next/cache";
 import { hasStats } from "@/lib/my-leagues/sections";
 import { loadMine, STALE_SECONDS } from "@/lib/my-teams/loaders";
 import { fallbackTo } from "@/lib/next-errors";
+import { gamesOf } from "@/lib/schedule";
 import { getMyTeams } from "@/lib/yahoo/api";
 import { easternToday } from "@/lib/yahoo/snapshots";
 import {
@@ -19,8 +20,11 @@ import {
   getTeamDetails,
   getThisWeek,
   getWeekGames,
+  mapLimit,
   type LeagueInfo,
+  type RosterPlayer,
 } from "@/lib/yahoo/team";
+import { benchedOn } from "./lineup";
 import { matchupOf } from "./matchup";
 
 /** The team in the URL, all your teams (for the switcher) and the week's dates. */
@@ -118,6 +122,35 @@ export async function loadPastLineup(teamKey: string, leagueKey: string, day: st
   });
 }
 
+/**
+ * Who sat on your bench with a game, each day of this week: past days from that
+ * day's lineup, the rest from your current one. Null without a daily lineup.
+ * Up to 6 Yahoo calls late in the week, one per past day not saved yet.
+ */
+export async function loadBenched(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    if (!week || league.sport === "football") return null;
+    const [games, current] = await Promise.all([loadWeekGames(league, teamKey, week), getRoster(teamKey)]);
+    if (!games) return null;
+    const today = easternToday();
+    return mapLimit(games.days, 3, async (day) => {
+      const players =
+        day < today ? await getRosterDay(teamKey, day, league.sport).catch(fallbackTo(null)) : current;
+      const gameOf = (p: RosterPlayer) => gamesOf(games, p.proTeam).find((g) => games.days[g.day] === day);
+      return {
+        day,
+        /** Null if that day's lineup couldn't be loaded. */
+        players: players && benchedOn(players, games, day).map((player) => ({ player, game: gameOf(player) })),
+      };
+    });
+  });
+}
+
+export type BenchedDay = NonNullable<Extract<Awaited<ReturnType<typeof loadBenched>>, { status: "ok" }>["data"]>[number];
 export type PastLineupData = NonNullable<Extract<Awaited<ReturnType<typeof loadPastLineup>>, { status: "ok" }>["data"]>;
 export type SitStartData = Extract<Awaited<ReturnType<typeof loadSitStart>>, { status: "ok" }>["data"];
 export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];

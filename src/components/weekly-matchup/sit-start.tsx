@@ -8,7 +8,7 @@ import { groupOf } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { gamesOf, type Game, type WeekGames } from "@/lib/schedule";
 import { canStart, lineupDays, startersToCheck, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
-import type { PastLineupData, SitStartData } from "@/lib/weekly-matchup/loaders";
+import type { BenchedDay, PastLineupData, SitStartData } from "@/lib/weekly-matchup/loaders";
 import type { RosterPlayer } from "@/lib/yahoo/team";
 import { DayLink } from "./day-link";
 import { PlayerCell } from "./roster";
@@ -21,16 +21,18 @@ export const hasSchedule = (data: SitStartData): data is ScheduleData =>
 
 /**
  * The Sit / Start tab around the schedule (`children`). Basketball and hockey set
- * a lineup a day, so they get the week's days; football sets one a week, so it
- * gets the starters to replace.
+ * a lineup a day, so they get the week's days and who's `benched` on each;
+ * football sets one a week, so it gets the starters to replace.
  */
 export function SitStartFrame({
   data,
   slug,
+  benched,
   children,
 }: {
   data: ScheduleData;
   slug: string;
+  benched: React.ReactNode;
   children: React.ReactNode;
 }) {
   const football = data.league.sport === "football";
@@ -39,11 +41,7 @@ export function SitStartFrame({
       {!football && <WeekStrip {...data} slug={slug} />}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">{children}</div>
-        {football && (
-          <div>
-            <StartersToCheck {...data} />
-          </div>
-        )}
+        <div>{football ? <StartersToCheck {...data} /> : benched}</div>
       </div>
     </div>
   );
@@ -109,6 +107,45 @@ export function WarningTag({ children }: { children: React.ReactNode }) {
 }
 
 // Basketball and hockey ------------------------------------------------------
+
+/** The days someone with a game is on your bench, and who. */
+export function BenchedPanel({ days }: { days: BenchedDay[] }) {
+  const shown = days.filter((d) => !d.players || d.players.length);
+  return (
+    <Panel title="Benched">
+      {shown.length ? (
+        <ul className="-mx-5 overflow-hidden border-y border-border-strong text-sm sm:mx-0 sm:rounded-xl sm:border-x">
+          {shown.map(({ day, players }) => (
+            <li key={day} className="border-t border-border-strong first:border-t-0">
+              <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-3">
+                {weekdayText(day)} {Number(day.slice(8))}
+              </h3>
+              {players ? (
+                <ul>
+                  {players.map(({ player, game }) => (
+                    <li
+                      key={player.playerKey}
+                      className="flex items-center gap-3 border-t border-border-strong px-5 py-1.5 sm:px-3"
+                    >
+                      <PlayerCell player={player} width="min-w-0 flex-1" />
+                      {game && <span className="font-display text-base font-semibold">{gameText(game)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="border-t border-border-strong px-5 py-2.5 text-fg-muted sm:px-3">
+                  Couldn&apos;t load this day&apos;s lineup.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-fg-muted">Nobody on your bench has a game this week.</p>
+      )}
+    </Panel>
+  );
+}
 
 /**
  * The week at a glance: players with a game vs. starting slots, per day. Past

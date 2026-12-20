@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { DataAge } from "@/components/my-teams/data-age";
+import { LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
-import { hasSchedule, SitStartFrame } from "@/components/weekly-matchup/sit-start";
+import { BenchedPanel, hasSchedule, SitStartFrame } from "@/components/weekly-matchup/sit-start";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
-import { loadSitStart } from "@/lib/weekly-matchup/loaders";
+import { loadBenched, loadSitStart } from "@/lib/weekly-matchup/loaders";
 
 /** Everything around the schedule, so only the schedule changes when you pick a day. */
 export default function SitStartLayout({ children, params }: LayoutProps<"/weekly-matchup/[team]/sit-start">) {
@@ -22,7 +23,16 @@ async function Frame({ params, children }: { params: TeamParams; children: React
   return (
     <>
       {hasSchedule(result.data) ? (
-        <SitStartFrame data={result.data} slug={slug}>
+        <SitStartFrame
+          data={result.data}
+          slug={slug}
+          benched={
+            // On its own, so the past lineups it loads don't hold up the rest.
+            <Suspense fallback={<TabSkeleton />}>
+              <Benched teamKey={teamKey} leagueKey={leagueKey} />
+            </Suspense>
+          }
+        >
           {children}
         </SitStartFrame>
       ) : (
@@ -31,4 +41,11 @@ async function Frame({ params, children }: { params: TeamParams; children: React
       <DataAge slug={slug} fetchedAt={result.fetchedAt} />
     </>
   );
+}
+
+async function Benched({ teamKey, leagueKey }: { teamKey: string; leagueKey: string }) {
+  const result = await loadBenched(teamKey, leagueKey);
+  if (result.status === "error") return <LoadError problem={result.problem} what="your benched players" />;
+  if (result.status !== "ok" || !result.data) return null;
+  return <BenchedPanel days={result.data} />;
 }
