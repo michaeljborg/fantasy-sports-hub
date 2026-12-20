@@ -19,38 +19,54 @@ export function maxStarters(players: Pick<RosterPlayer, "eligible">[], slots: st
     });
   return players.filter((_, i) => place(i, new Set())).length;
 }
+/** The league's slots without the bench and injured ones. */
+export const startingSlots = (rosterSlots: string[]) => rosterSlots.filter((slot) => groupOf(slot) === "starters");
 
-export type DecisionDay = {
+/** Players who are ruled out or in an injured slot can't start. */
+export const canStart = (p: RosterPlayer) => groupOf(p.slot) !== "injured" && !isOut(p.status);
+
+export type LineupDay = {
   /** "YYYY-MM-DD" */
   day: string;
-  /** Players with a game who won't fit in the lineup */
+  /** How many players who can start have a game */
+  playing: number;
+  /** How many of them won't fit in the lineup */
   sit: number;
+  /** Slots left empty with the fullest lineup */
+  open: number;
 };
 
-/**
- * The days from `today` on when someone with a game has to be benched. Players
- * who are ruled out or in an injured slot can't start, so they don't count.
- */
-export function decisionDays(
-  players: RosterPlayer[],
-  rosterSlots: string[],
-  week: WeekGames,
-  today: string,
-): DecisionDay[] {
-  const slots = rosterSlots.filter((slot) => groupOf(slot) === "starters");
-  const available = players.filter((p) => groupOf(p.slot) !== "injured" && !isOut(p.status));
-  return week.days.flatMap((day, i) => {
-    if (day < today) return [];
+/** Every day of the week: who has a game, and whether they all fit. */
+export function lineupDays(players: RosterPlayer[], rosterSlots: string[], week: WeekGames): LineupDay[] {
+  const slots = startingSlots(rosterSlots);
+  const available = players.filter(canStart);
+  return week.days.map((day, i) => {
     const playing = available.filter((p) => gameDays(week, p.proTeam).includes(i));
-    const sit = playing.length - maxStarters(playing, slots);
-    return sit > 0 ? [{ day, sit }] : [];
+    const starts = maxStarters(playing, slots);
+    return { day, playing: playing.length, sit: playing.length - starts, open: slots.length - starts };
   });
 }
 
-/** Football sets one lineup a week, so the decision is who to replace: starters who are hurt or on bye. */
-export function startersToCheck(players: RosterPlayer[], week: WeekGames | null) {
+/** The days from `today` on when someone with a game has to be benched. */
+export const decisionDays = (players: RosterPlayer[], rosterSlots: string[], week: WeekGames, today: string) =>
+  lineupDays(players, rosterSlots, week).filter((d) => d.day >= today && d.sit > 0);
+
+/**
+ * Football sets one lineup a week, so the decision is who to replace: starters
+ * who are hurt or on bye, with the bench players who could take the slot.
+ * Players whose game day has passed are locked, so they're left out.
+ */
+export function startersToCheck(players: RosterPlayer[], week: WeekGames | null, today: string) {
+  const isBye = (p: RosterPlayer) => week !== null && !gameDays(week, p.proTeam).length;
+  const isLocked = (p: RosterPlayer) => week !== null && gameDays(week, p.proTeam).some((i) => week.days[i] < today);
+  const bench = players.filter((p) => groupOf(p.slot) === "bench" && canStart(p) && !isBye(p) && !isLocked(p));
   return players
-    .filter((p) => groupOf(p.slot) === "starters")
-    .map((player) => ({ player, bye: week !== null && !gameDays(week, player.proTeam).length }))
-    .filter(({ player, bye }) => bye || player.status);
+    .filter((p) => groupOf(p.slot) === "starters" && !isLocked(p) && (isBye(p) || p.status))
+    .map((player) => ({
+      player,
+      bye: isBye(player),
+      options: bench
+        .filter((p) => player.slot && p.eligible.includes(player.slot))
+        .sort((a, b) => (b.points ?? 0) - (a.points ?? 0)),
+    }));
 }

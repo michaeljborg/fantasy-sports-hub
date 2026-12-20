@@ -2,6 +2,7 @@ import { SummaryTile } from "@/components/dashboard/summary-tile";
 import { PlayerStatus } from "@/components/my-teams/roster-list";
 import { pointsLines } from "@/components/my-teams/season-stats";
 import { ordinal } from "@/lib/fantasy/format";
+import { sectionHref as matchupHref } from "@/lib/fantasy/sections";
 import { leagueHref, profileHref } from "@/lib/my-leagues/sections";
 import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
 import { sectionHref } from "@/lib/my-teams/sections";
@@ -16,6 +17,7 @@ import {
   type StatCategory,
   type TeamDetails,
 } from "@/lib/yahoo/team";
+import { WarningTag } from "./sit-start";
 
 /** How many days or players the Sit / Start tile lists. */
 const MAX_ROWS = 3;
@@ -40,7 +42,7 @@ export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKe
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <MatchupTile league={league} matchup={matchup} />
-      <SitStartTile data={data} href={sectionHref(slug, "roster")} />
+      <SitStartTile data={data} href={matchupHref(slug, "sit-start")} />
       <WaiversTile league={league} details={details} href={sectionHref(slug, "activity")} />
       <SeasonTile league={league} season={season} teamKey={teamKey} />
     </div>
@@ -163,7 +165,7 @@ function DecisionDays({ data: { league, players, games, today } }: { data: MyTea
               <span>
                 {weekdayText(day)}, {dayText(day)}
               </span>
-              <Tag>Sit {sit}</Tag>
+              <WarningTag>Sit {sit}</WarningTag>
             </>
           ),
         }))}
@@ -173,8 +175,8 @@ function DecisionDays({ data: { league, players, games, today } }: { data: MyTea
 }
 
 /** Football: starters who are hurt or have no game. */
-function StartersToCheck({ data: { players, games } }: { data: MyTeamData }) {
-  const starters = startersToCheck(players, games ?? null);
+function StartersToCheck({ data: { players, games, today } }: { data: MyTeamData }) {
+  const starters = startersToCheck(players, games ?? null, today);
   return (
     <>
       <Big>{starters.length}</Big>
@@ -189,20 +191,12 @@ function StartersToCheck({ data: { players, games } }: { data: MyTeamData }) {
           content: (
             <>
               <span className="truncate">{player.name}</span>
-              {bye ? <Tag>Bye</Tag> : <PlayerStatus player={player} />}
+              {bye ? <WarningTag>Bye</WarningTag> : <PlayerStatus player={player} />}
             </>
           ),
         }))}
       />
     </>
-  );
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="shrink-0 rounded bg-warning/18 px-1 py-px text-[10px] leading-none font-bold text-warning">
-      {children}
-    </span>
   );
 }
 

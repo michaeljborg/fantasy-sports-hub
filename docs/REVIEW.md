@@ -85,11 +85,11 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily. Where the scoreboard has no stats (points leagues), each week needs a second call; if any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
-### 2.7 Weekly Matchup: My Team first, other tabs labeled as samples
-- **Decision:** the My Team tab uses real Yahoo data for basketball, hockey and football. Matchup and Sit / Start keep their mock design, with a "Sample" badge and a notice, until each is built. The mock Waiver Wire and Trade Targets tabs were removed.
+### 2.7 Weekly Matchup: one tab at a time, the rest labeled as samples
+- **Decision:** the My Team and Sit / Start tabs use real Yahoo data for basketball, hockey and football. Matchup keeps its mock design, with a "Sample" badge and a notice, until it's built. The mock Waiver Wire and Trade Targets tabs were removed.
 - **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
-  - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly.
+  - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
   - Totals instead of per-game averages: the saved Yahoo data has no games played.
   - The waiver pickup and trade target tiles became waiver status and weakest categories, since there's nothing to base suggestions on yet.
 - **Cost:** the score and weekly stats can be up to an hour old; Refresh updates them.

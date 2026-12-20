@@ -29,13 +29,18 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
-**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. Only **My Team** is connected to Yahoo so far:
+**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. **My Team** and **Sit / Start** are connected to Yahoo so far.
+
+My Team:
 - **Tiles:** this week's score, Sit / Start, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
-- **Sit / Start** counts the days left this week when more of your players have a game than your lineup can hold, so someone has to be benched. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Football sets one lineup a week, so it counts starters who are hurt or on bye instead.
 - **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side. Basketball and hockey also mark the days each player has a game.
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
-The Matchup and Sit / Start tabs show a made-up basketball team and are labeled **Sample**.
+Sit / Start:
+- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces.
+- **Football** sets one lineup a week, so it lists starters who are hurt or on bye and haven't played yet, with the bench players who can fill each slot.
+
+The Matchup tab shows a made-up basketball team and is labeled **Sample**.
 
 ## Setup
 

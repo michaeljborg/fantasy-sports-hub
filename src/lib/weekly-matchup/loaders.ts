@@ -77,4 +77,26 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
   });
 }
 
+/** The Sit / Start tab. Uses the same saved reads as My Team. */
+export async function loadSitStart(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    const [players, games] = await Promise.all([
+      getRoster(teamKey),
+      week ? loadWeekGames(league, teamKey, week).catch(fallbackTo(undefined)) : null,
+    ]);
+    return {
+      league,
+      players,
+      /** Null: no matchup this week. Undefined: the schedule couldn't be loaded. */
+      games,
+      today: easternToday(),
+    };
+  });
+}
+
+export type SitStartData = Extract<Awaited<ReturnType<typeof loadSitStart>>, { status: "ok" }>["data"];
 export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];
