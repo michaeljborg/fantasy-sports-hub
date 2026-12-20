@@ -86,7 +86,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
 ### 2.7 Weekly Matchup: My Team first, other tabs labeled as samples
-- **Decision:** the My Team tab uses real Yahoo data for basketball, hockey and football. The other four tabs keep their mock design, with a "Sample" badge and a notice, until each is built.
+- **Decision:** the My Team tab uses real Yahoo data for basketball, hockey and football. Matchup and Sit / Start keep their mock design, with a "Sample" badge and a notice, until each is built. The mock Waiver Wire and Trade Targets tabs were removed.
 - **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
   - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly.

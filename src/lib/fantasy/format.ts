@@ -1,13 +1,8 @@
 import type { Category } from "./types";
 
-/** "total" for week-to-date sums, "avg" for per-game averages. */
-export function formatStat(
-  category: Category,
-  value: number,
-  mode: "total" | "avg" = "total",
-) {
+export function formatStat(category: Category, value: number) {
   if (category.format === "pct") return value.toFixed(3).replace(/^0/, "");
-  return mode === "avg" ? value.toFixed(1) : String(Math.round(value));
+  return String(Math.round(value));
 }
 
 export function formatGap(category: Category, gap: number) {

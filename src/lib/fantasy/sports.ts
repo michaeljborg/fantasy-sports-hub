@@ -15,7 +15,3 @@ export const basketballCategories: Category[] = [
 
 /** PG, SG, G, SF, PF, F, C, C, UTIL, UTIL */
 export const BASKETBALL_STARTING_SLOTS = 10;
-
-export function categoryByKey(categories: Category[], key: string) {
-  return categories.find((c) => c.key === key)!;
-}

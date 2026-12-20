@@ -3,13 +3,13 @@ import { DayStrip } from "@/components/dashboard/day-strip";
 import { StatusTag } from "@/components/dashboard/outcome";
 import { Panel } from "@/components/dashboard/panel";
 import { PageTransition } from "@/components/page-transition";
-import { loadDashboard } from "@/lib/fantasy/dashboard";
+import { getDashboard } from "@/lib/fantasy/dashboard";
 import { cn } from "@/lib/navigation";
 
 export const metadata: Metadata = { title: "Sit / Start" };
 
-export default async function SitStartPage({ params }: PageProps<"/weekly-matchup/[team]/sit-start">) {
-  const d = await loadDashboard(params);
+export default function SitStartPage() {
+  const d = getDashboard();
   const { week, slots, active } = d;
   const openDays = active
     .map((n, day) => ({ day, n }))

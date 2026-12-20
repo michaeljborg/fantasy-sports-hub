@@ -3,12 +3,9 @@
  * render. Replace with scraped Yahoo data; keep the shapes from types.ts.
  */
 import type {
-  CategoryRank,
-  FreeAgent,
   Matchup,
   Player,
   TeamData,
-  TradeTarget,
   Week,
 } from "./types";
 
@@ -58,34 +55,4 @@ export const matchup: Matchup = {
   opponentGamesLeft: 31,
 };
 
-export const leagueSize = 12;
-
-/** Season rank among the league, 1 = best (for TO, 1 = fewest). */
-export const seasonRanks: CategoryRank[] = [
-  { key: "fgp", rank: 6, value: 0.474, leagueAvg: 0.471 },
-  { key: "ftp", rank: 8, value: 0.809, leagueAvg: 0.816 },
-  { key: "tpm", rank: 3, value: 12.4, leagueAvg: 11.1 },
-  { key: "pts", rank: 2, value: 118.6, leagueAvg: 112.9 },
-  { key: "reb", rank: 9, value: 44.1, leagueAvg: 46.3 },
-  { key: "ast", rank: 1, value: 29.8, leagueAvg: 25.7 },
-  { key: "stl", rank: 4, value: 8.7, leagueAvg: 8.2 },
-  { key: "blk", rank: 11, value: 4.6, leagueAvg: 5.5 },
-  { key: "to", rank: 10, value: 15.9, leagueAvg: 14.8 },
-];
-
-export const freeAgents: FreeAgent[] = [
-  { id: "f1", name: "Tariq Nelson", position: "C", team: "CHA", rostered: 38, games: [1, 2, 4, 5], helps: ["reb", "blk", "fgp"], stats: s(0.571, 0.702, 0.2, 10.4, 9.1, 1.2, 0.5, 1.9, 1.1) },
-  { id: "f2", name: "Owen Park", position: "PG", team: "UTA", rostered: 22, games: [2, 4, 5, 6], helps: ["ast", "stl", "tpm"], stats: s(0.432, 0.846, 2.1, 11.8, 2.9, 6.4, 1.5, 0.2, 2.3) },
-  { id: "f3", name: "Luis Romero", position: "SF", team: "CHI", rostered: 41, games: [1, 2, 4, 6], helps: ["pts", "tpm", "stl"], stats: s(0.452, 0.828, 2.5, 14.6, 4.1, 2.2, 1.3, 0.4, 1.6) },
-  { id: "f4", name: "Andre Mitchell", position: "PF", team: "ORL", rostered: 17, games: [2, 3, 5], helps: ["reb", "fgp"], stats: s(0.548, 0.731, 0.4, 9.2, 7.6, 1.4, 0.6, 0.8, 0.9) },
-  { id: "f5", name: "Kenji Watanabe", position: "SG", team: "POR", rostered: 12, games: [1, 3, 4, 6], helps: ["tpm", "ftp"], stats: s(0.441, 0.902, 2.8, 12.1, 2.4, 2.0, 0.7, 0.1, 1.0) },
-  { id: "f6", name: "Corey Banks", position: "C", team: "DET", rostered: 29, games: [2, 4, 6], helps: ["blk", "fgp"], stats: s(0.596, 0.655, 0.0, 8.3, 7.9, 0.9, 0.4, 2.1, 0.8) },
-];
-
-export const tradeTargets: TradeTarget[] = [
-  { id: "x1", name: "Victor Hayes", position: "C", team: "HOU", owner: "Dunk Tank", helps: ["reb", "blk"], give: "Devin Carter", note: "They're last in assists and carry three centers." },
-  { id: "x2", name: "Ryan Cole", position: "SF,PF", team: "IND", owner: "Splash Zone", helps: ["ftp", "blk", "reb"], give: "Malik Ford", note: "Their guards are hurt and they need steals." },
-  { id: "x3", name: "Dario Kim", position: "PF,C", team: "MEM", owner: "Glass Cleaners", helps: ["reb", "blk", "fgp"], give: "Jordan Pierce", note: "They're punting FG% and chasing threes." },
-];
-
-export const sampleTeam: TeamData = { roster, matchup, leagueSize, seasonRanks, freeAgents, tradeTargets };
+export const sampleTeam: TeamData = { roster, matchup };

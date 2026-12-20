@@ -35,7 +35,7 @@ Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same 
 - **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side. Basketball and hockey also mark the days each player has a game.
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
-The Matchup, Sit / Start, Waiver Wire and Trade Targets tabs show a made-up basketball team and are labeled **Sample**.
+The Matchup and Sit / Start tabs show a made-up basketball team and are labeled **Sample**.
 
 ## Setup
 

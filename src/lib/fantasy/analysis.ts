@@ -66,16 +66,6 @@ export function activeByDay(players: Player[], days: number) {
   );
 }
 
-export type Tier = "strong" | "middle" | "weak";
-
-/** League thirds: in a 12-team league, 1–4 strong, 5–8 middle, 9–12 weak. */
-export function rankTier(rank: number, leagueSize: number): Tier {
-  const third = leagueSize / 3;
-  if (rank <= third) return "strong";
-  if (rank > leagueSize - third) return "weak";
-  return "middle";
-}
-
 export type DayCall = "sit" | "full" | "open";
 
 export function dayCall(active: number, slots: number): DayCall {

@@ -61,37 +61,8 @@ export type Matchup = {
   opponentGamesLeft: number;
 };
 
-export type CategoryRank = {
-  key: string;
-  rank: number;
-  /** Your season per-game value */
-  value: number;
-  /** League-wide average per-game value */
-  leagueAvg: number;
-};
-
 /** Everything scraped for one of the user's teams. */
 export type TeamData = {
   roster: Player[];
   matchup: Matchup;
-  leagueSize: number;
-  seasonRanks: CategoryRank[];
-  freeAgents: FreeAgent[];
-  tradeTargets: TradeTarget[];
-};
-
-export type FreeAgent =Omit<Player, "slot" | "status"> & {
-  rostered: number;
-  helps: string[];
-};
-
-export type TradeTarget = {
-  id: string;
-  name: string;
-  position: string;
-  team: string;
-  owner: string;
-  helps: string[];
-  give: string;
-  note: string;
 };
