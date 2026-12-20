@@ -755,12 +755,13 @@ export const getThisWeek = cache((teamKey: string, week: number, sport?: SportId
 );
 
 /**
- * Which pro teams play on each day of a fantasy week (from ESPN, see
+ * Who each pro team plays on each day of a fantasy week (from ESPN, see
  * @/lib/schedule). Daily, so postponed games are picked up. Saved per league
  * like the Yahoo reads, because leagues can set their weeks differently.
  */
 export const getWeekGames = cache((leagueKey: string, week: number, sport: SportId, start: string, end: string) =>
-  sharedRead({ kind: "week-games", key: `${leagueKey}:w${week}`, tier: "daily", trackAge: false }, () =>
+  // v2: adds opponents.
+  sharedRead({ kind: "week-games-v2", key: `${leagueKey}:w${week}`, tier: "daily", trackAge: false }, () =>
     fetchWeekGames(sport, start, end),
   ),
 );

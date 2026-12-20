@@ -114,7 +114,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
 | `/league/{league_key}/transactions;types=waiver,pending_trade;team_key=…` | Pending claims and trade offers (your own team only) | `team.ts` → `getPending()` |
 
-**Game schedule:** Yahoo's API has none, so `src/lib/schedule.ts` reads which pro teams play each day from ESPN's public scoreboard (`site.api.espn.com`, one request per day of the week, no key). It's undocumented: if it fails, Sit / Start and the game marks are left out. Read it through `getWeekGames()` in `team.ts`.
+**Game schedule:** Yahoo's API has none, so `src/lib/schedule.ts` reads who each pro team plays each day from ESPN's public scoreboard (`site.api.espn.com`, one request per day of the week, no key). It's undocumented: if it fails, Sit / Start and the game marks are left out. Read it through `getWeekGames()` in `team.ts`.
 
 Requests go through `yahooGet()` (`client.ts`), and `parse.ts` flattens Yahoo's nested JSON. Show "Fantasy data provided by Yahoo Fantasy" wherever Yahoo data appears.
 

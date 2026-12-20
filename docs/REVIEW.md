@@ -101,7 +101,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Files:** `src/lib/yahoo/team.ts`
 
 ### 2.9 Game schedule from ESPN
-- **Decision:** read which teams play each day from ESPN's public scoreboard, and save it once per league and week with the Yahoo data. Refreshes daily.
+- **Decision:** read who each team plays each day from ESPN's public scoreboard, and save it once per league and week with the Yahoo data. Refreshes daily.
 - **Why:** Sit / Start needs a schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
 - **Cost:** it's undocumented and can change or stop; the page then leaves the schedule out. Team codes differ from Yahoo's in a few places (`ESPN_CODE`), and a wrong one would show as a team without games.
 - **Files:** `src/lib/schedule.ts`, `src/lib/weekly-matchup/lineup.ts`
