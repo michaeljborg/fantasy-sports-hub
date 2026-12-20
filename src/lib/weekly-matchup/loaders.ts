@@ -7,6 +7,7 @@ import { hasStats } from "@/lib/my-leagues/sections";
 import { loadMine, STALE_SECONDS } from "@/lib/my-teams/loaders";
 import { fallbackTo } from "@/lib/next-errors";
 import { getMyTeams } from "@/lib/yahoo/api";
+import { easternToday } from "@/lib/yahoo/snapshots";
 import {
   currentWeekOf,
   getLeague,
@@ -16,6 +17,8 @@ import {
   getSeasonStats,
   getTeamDetails,
   getThisWeek,
+  getWeekGames,
+  type LeagueInfo,
 } from "@/lib/yahoo/team";
 import { matchupOf } from "./matchup";
 
@@ -36,6 +39,13 @@ export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
   });
 }
 
+/** Who plays when this week. Null when the team has no matchup this week. */
+async function loadWeekGames(league: LeagueInfo, teamKey: string, week: number) {
+  const dates = await getThisWeek(teamKey, week, league.sport);
+  if (!league.sport || !dates?.weekStart || !dates.weekEnd) return null;
+  return getWeekGames(league.leagueKey, week, league.sport, dates.weekStart, dates.weekEnd);
+}
+
 /** The My Team tab: this week's score, the roster, and the team's season ranks. */
 export async function loadMyTeam(teamKey: string, leagueKey: string) {
   "use cache: private";
@@ -44,10 +54,11 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
     const league = await getLeague(leagueKey);
     const week = currentWeekOf(league);
     // Only the roster is required: the page still renders if Yahoo rejects the rest.
-    const [players, weekStats, scoreboard, details, season] = await Promise.all([
+    const [players, weekStats, scoreboard, games, details, season] = await Promise.all([
       getRoster(teamKey),
       week ? getRosterWeek(teamKey, week).catch(fallbackTo(null)) : null,
       week ? getScoreboard(leagueKey, week, league.sport).catch(fallbackTo(undefined)) : null,
+      week ? loadWeekGames(league, teamKey, week).catch(fallbackTo(undefined)) : null,
       getTeamDetails(teamKey).catch(fallbackTo(null)),
       hasStats(league.sport) ? getSeasonStats(league, teamKey).catch(fallbackTo(null)) : null,
     ]);
@@ -57,6 +68,9 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
       weekStats,
       /** Null: no opponent this week. Undefined: the scores couldn't be loaded. */
       matchup: scoreboard && matchupOf(scoreboard, teamKey),
+      /** Null: no matchup this week. Undefined: the schedule couldn't be loaded. */
+      games,
+      today: easternToday(),
       details,
       season,
     };

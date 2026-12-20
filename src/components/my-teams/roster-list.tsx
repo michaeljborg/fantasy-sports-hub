@@ -1,11 +1,10 @@
 import { Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { pointsText } from "@/lib/my-teams/format";
+import { groupOf, isOut } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { isPointsLeague, type LeagueInfo, type RosterPlayer, type StatCategory } from "@/lib/yahoo/team";
 import { Empty } from "./states";
-
-const OUT = new Set(["O", "INJ", "IL", "IL+", "IR", "IR-LT", "IR-NR", "NA", "SUSP", "PUP-P", "PUP-R", "NFI-R"]);
 
 /** Yahoo's injury code as a badge: red for out, amber for questionable. */
 export function PlayerStatus({ player }: { player: RosterPlayer }) {
@@ -15,20 +14,12 @@ export function PlayerStatus({ player }: { player: RosterPlayer }) {
       title={player.statusFull ?? player.status}
       className={cn(
         "rounded px-1 py-px text-[10px] leading-none font-bold",
-        OUT.has(player.status) ? "bg-danger/15 text-danger" : "bg-warning/18 text-warning",
+        isOut(player.status) ? "bg-danger/15 text-danger" : "bg-warning/18 text-warning",
       )}
     >
       {player.status}
     </span>
   );
-}
-
-const INJURED_SLOTS = new Set(["IL", "IL+", "IR", "IR+", "NA"]);
-
-export function groupOf(slot?: string) {
-  if (slot === "BN") return "bench";
-  if (slot && INJURED_SLOTS.has(slot)) return "injured";
-  return "starters";
 }
 
 export const GROUPS = [

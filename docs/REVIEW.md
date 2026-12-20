@@ -89,7 +89,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Decision:** the My Team tab uses real Yahoo data for basketball, hockey and football. The other four tabs keep their mock design, with a "Sample" badge and a notice, until each is built.
 - **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
-  - No games per day: Yahoo's API has no pro schedule. The Sit / Start tile became injured starters.
+  - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly.
   - Totals instead of per-game averages: the saved Yahoo data has no games played.
   - The waiver pickup and trade target tiles became waiver status and weakest categories, since there's nothing to base suggestions on yet.
 - **Cost:** the score and weekly stats can be up to an hour old; Refresh updates them.
@@ -99,6 +99,12 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Bug:** rosters were read from `/roster/players/stats` with no `type`. Yahoo then sends today's stats for basketball and hockey, and this week's for football, so My Teams and team profiles showed those as "Season stats".
 - **Decision:** ask for `type=season` or `type=week` explicitly, and leave stats out if Yahoo says they cover another period. The saved rosters' kind is now `roster-v2`, so the wrong ones are never read.
 - **Files:** `src/lib/yahoo/team.ts`
+
+### 2.9 Game schedule from ESPN
+- **Decision:** read which teams play each day from ESPN's public scoreboard, and save it once per league and week with the Yahoo data. Refreshes daily.
+- **Why:** Sit / Start needs a schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
+- **Cost:** it's undocumented and can change or stop; the page then leaves the schedule out. Team codes differ from Yahoo's in a few places (`ESPN_CODE`), and a wrong one would show as a team without games.
+- **Files:** `src/lib/schedule.ts`, `src/lib/weekly-matchup/lineup.ts`
 
 ---
 

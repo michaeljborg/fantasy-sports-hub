@@ -1,24 +1,24 @@
 import { SummaryTile } from "@/components/dashboard/summary-tile";
-import { groupOf, PlayerStatus } from "@/components/my-teams/roster-list";
+import { PlayerStatus } from "@/components/my-teams/roster-list";
 import { pointsLines } from "@/components/my-teams/season-stats";
 import { ordinal } from "@/lib/fantasy/format";
 import { leagueHref, profileHref } from "@/lib/my-leagues/sections";
-import { pointsText } from "@/lib/my-teams/format";
+import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
 import { sectionHref } from "@/lib/my-teams/sections";
 import { cn } from "@/lib/navigation";
 import type { MyTeamData } from "@/lib/weekly-matchup/loaders";
+import { decisionDays, startersToCheck } from "@/lib/weekly-matchup/lineup";
 import { categoryOutcomes, type Matchup, type Outcome } from "@/lib/weekly-matchup/matchup";
 import {
   isHeadToHead,
   scoresPoints,
   type LeagueInfo,
-  type RosterPlayer,
   type StatCategory,
   type TeamDetails,
 } from "@/lib/yahoo/team";
 
-/** How many injured starters are listed by name. */
-const MAX_NAMES = 3;
+/** How many days or players the Sit / Start tile lists. */
+const MAX_ROWS = 3;
 
 const OUTCOMES: Record<Outcome, { label: string; fill: string }> = {
   winning: { label: "Winning", fill: "bg-success" },
@@ -36,11 +36,11 @@ function Detail({ children }: { children: React.ReactNode }) {
 
 /** The week at a glance. Each tile opens the page with the details. */
 export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKey: string; slug: string }) {
-  const { league, players, matchup, details, season } = data;
+  const { league, matchup, details, season } = data;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <MatchupTile league={league} matchup={matchup} />
-      <InjuriesTile players={players} href={sectionHref(slug, "roster")} />
+      <SitStartTile data={data} href={sectionHref(slug, "roster")} />
       <WaiversTile league={league} details={details} href={sectionHref(slug, "activity")} />
       <SeasonTile league={league} season={season} teamKey={teamKey} />
     </div>
@@ -127,26 +127,97 @@ function CategoryScore({
   );
 }
 
-function InjuriesTile({ players, href }: { players: RosterPlayer[]; href: string }) {
-  const injured = players.filter((p) => p.status && groupOf(p.slot) === "starters");
-  const more = injured.length - MAX_NAMES;
+/** How many lineup decisions are left this week. */
+function SitStartTile({ data, href }: { data: MyTeamData; href: string }) {
   return (
-    <SummaryTile title="Injured starters" href={href}>
-      <Big>{injured.length}</Big>
-      {injured.length ? (
-        <ul className="mt-2 space-y-1 text-sm">
-          {injured.slice(0, MAX_NAMES).map((p) => (
-            <li key={p.playerKey} className="flex items-center gap-1.5">
-              <span className="truncate">{p.name}</span>
-              <PlayerStatus player={p} />
-            </li>
-          ))}
-          {more > 0 && <li className="text-fg-muted">and {more} more</li>}
-        </ul>
-      ) : (
-        <Detail>Nobody in your starting lineup has an injury status.</Detail>
-      )}
+    <SummaryTile title="Sit / Start" href={href}>
+      {data.league.sport === "football" ? <StartersToCheck data={data} /> : <DecisionDays data={data} />}
     </SummaryTile>
+  );
+}
+
+/** Basketball and hockey: the days when someone with a game has to sit. */
+function DecisionDays({ data: { league, players, games, today } }: { data: MyTeamData }) {
+  if (!games || !league.rosterSlots.length) {
+    return (
+      <>
+        <Big>–</Big>
+        <Detail>{games === null ? "No matchup this week." : "Couldn't load the game schedule."}</Detail>
+      </>
+    );
+  }
+  const days = decisionDays(players, league.rosterSlots, games, today);
+  return (
+    <>
+      <Big>{days.length}</Big>
+      <Detail>
+        {days.length
+          ? `${days.length === 1 ? "day" : "days"} with more players than slots`
+          : "Everyone with a game fits in your lineup for the rest of the week."}
+      </Detail>
+      <TileRows
+        rows={days.map(({ day, sit }) => ({
+          key: day,
+          content: (
+            <>
+              <span>
+                {weekdayText(day)}, {dayText(day)}
+              </span>
+              <Tag>Sit {sit}</Tag>
+            </>
+          ),
+        }))}
+      />
+    </>
+  );
+}
+
+/** Football: starters who are hurt or have no game. */
+function StartersToCheck({ data: { players, games } }: { data: MyTeamData }) {
+  const starters = startersToCheck(players, games ?? null);
+  return (
+    <>
+      <Big>{starters.length}</Big>
+      <Detail>
+        {starters.length
+          ? `${starters.length === 1 ? "starter" : "starters"} hurt or on bye`
+          : "No starters are hurt or on bye."}
+      </Detail>
+      <TileRows
+        rows={starters.map(({ player, bye }) => ({
+          key: player.playerKey,
+          content: (
+            <>
+              <span className="truncate">{player.name}</span>
+              {bye ? <Tag>Bye</Tag> : <PlayerStatus player={player} />}
+            </>
+          ),
+        }))}
+      />
+    </>
+  );
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="shrink-0 rounded bg-warning/18 px-1 py-px text-[10px] leading-none font-bold text-warning">
+      {children}
+    </span>
+  );
+}
+
+function TileRows({ rows }: { rows: { key: string; content: React.ReactNode }[] }) {
+  if (!rows.length) return null;
+  const more = rows.length - MAX_ROWS;
+  return (
+    <ul className="mt-auto space-y-1 pt-3 text-sm">
+      {rows.slice(0, MAX_ROWS).map((r) => (
+        <li key={r.key} className="flex items-center gap-1.5">
+          {r.content}
+        </li>
+      ))}
+      {more > 0 && <li className="text-fg-muted">and {more} more</li>}
+    </ul>
   );
 }
 

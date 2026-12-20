@@ -1,6 +1,10 @@
-import { GROUPS, groupOf, PlayerStatus, POSITION_TYPE_LABEL } from "@/components/my-teams/roster-list";
+import { WeekDots } from "@/components/dashboard/week-dots";
+import { GROUPS, PlayerStatus, POSITION_TYPE_LABEL } from "@/components/my-teams/roster-list";
 import { TeamLogo } from "@/components/yahoo-ui";
-import { pointsText } from "@/lib/my-teams/format";
+import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
+import { groupOf } from "@/lib/my-teams/roster";
+import { gameDays, type WeekGames } from "@/lib/schedule";
+import { cn } from "@/lib/navigation";
 import {
   isPointsLeague,
   scoresPoints,
@@ -11,7 +15,7 @@ import {
 } from "@/lib/yahoo/team";
 import { RosterPanel, type RosterView } from "./roster-panel";
 
-type Column = { id: string; label: string; title: string; value: (p: RosterPlayer) => string | undefined };
+type Column = { id: string; label: string; title: string; value: (p: RosterPlayer) => React.ReactNode; left?: boolean };
 type StatsOf = (p: RosterPlayer) => PlayerWeek["stats"] | undefined;
 
 /**
@@ -22,29 +26,54 @@ export function Roster({
   league,
   players,
   weekStats,
+  games,
+  today,
 }: {
   league: LeagueInfo;
   players: RosterPlayer[];
   /** Null when there's no current week, or Yahoo has no weekly stats */
   weekStats: Record<string, PlayerWeek> | null;
+  games?: WeekGames | null;
+  /** "YYYY-MM-DD" */
+  today: string;
 }) {
+  // Football teams play once a week, so there's nothing to compare.
+  const schedule = games && league.sport !== "football" ? [gamesColumn(games, today)] : [];
   // Yahoo calls football points leagues "head", like category leagues, so check the standings too.
   if (isPointsLeague(league) || scoresPoints(league)) {
-    return <RosterPanel views={[pointsView(players, weekStats)]} />;
+    return <RosterPanel views={[pointsView(players, weekStats, schedule)]} />;
   }
 
   const view = (id: string, label: string, description: string, statsOf: StatsOf): RosterView => ({
     id,
     label,
     description,
-    content: <CategoryTables league={league} players={players} statsOf={statsOf} />,
+    content: <CategoryTables league={league} players={players} statsOf={statsOf} schedule={schedule} />,
   });
   const season = view("season", "Season", "Season totals", (p) => p.stats);
   const week = weekStats && view("week", "This week", "Totals so far this week", (p) => weekStats[p.playerKey]?.stats);
   return <RosterPanel views={week ? [week, season] : [season]} />;
 }
 
-function pointsView(players: RosterPlayer[], weekStats: Record<string, PlayerWeek> | null): RosterView {
+/** A mark per day of the week, filled when the player's team plays. */
+function gamesColumn(games: WeekGames, today: string): Column {
+  const days = games.days.map((day) => ({ short: weekdayText(day), date: dayText(day) }));
+  // Past the week's end, every day is behind us.
+  const next = games.days.findIndex((day) => day >= today);
+  return {
+    id: "games",
+    label: "Games",
+    title: "Days with a game this week",
+    left: true,
+    value: (p) => <WeekDots games={gameDays(games, p.proTeam)} days={days} today={next < 0 ? days.length : next} />,
+  };
+}
+
+function pointsView(
+  players: RosterPlayer[],
+  weekStats: Record<string, PlayerWeek> | null,
+  schedule: Column[],
+): RosterView {
   const text = (points?: number) => (points === undefined ? undefined : pointsText(points));
   const week: Column = {
     id: "week",
@@ -62,7 +91,7 @@ function pointsView(players: RosterPlayer[], weekStats: Record<string, PlayerWee
     id: "points",
     label: "Points",
     description: "Fantasy points per player",
-    content: <RosterTable players={players} columns={weekStats ? [week, season] : [season]} />,
+    content: <RosterTable players={players} columns={[...schedule, ...(weekStats ? [week, season] : [season])]} />,
   };
 }
 
@@ -71,13 +100,17 @@ function CategoryTables({
   league,
   players,
   statsOf,
+  schedule,
 }: {
   league: LeagueInfo;
   players: RosterPlayer[];
   statsOf: StatsOf;
+  schedule: Column[];
 }) {
-  const columnsOf = (categories: StatCategory[]): Column[] =>
-    categories.map((c) => ({ id: c.id, label: c.label, title: c.name, value: (p) => statsOf(p)?.[c.id] }));
+  const columnsOf = (categories: StatCategory[]): Column[] => [
+    ...schedule,
+    ...categories.map((c) => ({ id: c.id, label: c.label, title: c.name, value: (p: RosterPlayer) => statsOf(p)?.[c.id] })),
+  ];
   if (league.sport !== "hockey") return <RosterTable players={players} columns={columnsOf(league.categories)} />;
 
   const types = [...new Set(players.map((p) => p.positionType ?? ""))];
@@ -114,7 +147,7 @@ function RosterTable({ players, columns }: { players: RosterPlayer[]; columns: C
                 key={c.id}
                 scope="col"
                 title={c.title}
-                className="px-2 py-2 text-right font-medium whitespace-nowrap last:pr-5 sm:last:pr-6"
+                className={cn("px-2 py-2 font-medium whitespace-nowrap last:pr-5 sm:last:pr-6", c.left ? "text-left" : "text-right")}
               >
                 {c.label}
               </th>
@@ -142,7 +175,10 @@ function RosterTable({ players, columns }: { players: RosterPlayer[]; columns: C
                     <PlayerCell player={p} />
                   </th>
                   {columns.map((c) => (
-                    <td key={c.id} className="px-2 py-2 text-right whitespace-nowrap last:pr-5 sm:last:pr-6">
+                    <td
+                      key={c.id}
+                      className={cn("px-2 py-2 whitespace-nowrap last:pr-5 sm:last:pr-6", c.left ? "text-left" : "text-right")}
+                    >
                       {c.value(p) || "–"}
                     </td>
                   ))}

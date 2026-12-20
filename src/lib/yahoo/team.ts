@@ -17,6 +17,7 @@ import {
 } from "@/lib/my-leagues/power-rankings";
 import { hasStats } from "@/lib/my-leagues/sections";
 import { fallbackTo } from "@/lib/next-errors";
+import { fetchWeekGames } from "@/lib/schedule";
 import { assertInLeague, assertMyTeam, SPORT_BY_GAME_CODE } from "./api";
 import { NoAccessError, YahooApiError, yahooGet } from "./client";
 import { child, fields, flag, list, num, str } from "./parse";
@@ -83,6 +84,8 @@ export type LeagueInfo = {
   };
   /** Scoring categories only (display-only stats like FGM/A are left out) */
   categories: StatCategory[];
+  /** Every roster slot, one entry each, e.g. ["PG", "Util", "Util", "BN", "IL"] */
+  rosterSlots: string[];
   standings: StandingRow[];
 };
 
@@ -184,6 +187,9 @@ async function fetchLeague(leagueKey: string): Promise<LeagueInfo> {
       tradeRatifyType: str(settings.trade_ratify_type),
     },
     categories: parseCategories(settings),
+    rosterSlots: list(settings.roster_positions, "roster_position")
+      .map(fields)
+      .flatMap((p) => new Array<string>(num(p.count) ?? 0).fill(str(p.position) ?? "")),
     standings,
   };
 }
@@ -712,7 +718,8 @@ const sharedRead = <T>(opts: Omit<Options<T>, "shared">, fetcher: () => Promise<
 export const getLeague = cache((leagueKey: string) =>
   sharedRead(
     {
-      kind: "league",
+      // v2: adds rosterSlots.
+      kind: "league-v2",
       key: leagueKey,
       tier: (l: LeagueInfo) => (isHeadToHead(l) ? "weekly" : "daily"),
       sportOf: (l: LeagueInfo) => l.sport,
@@ -744,6 +751,17 @@ export const getTeamDetails = cache((teamKey: string) =>
 export const getThisWeek = cache((teamKey: string, week: number, sport?: SportId) =>
   sharedRead({ kind: "this-week", key: `${teamKey}:w${week}`, tier: "weekly", sport }, () =>
     fetchThisWeek(teamKey, week),
+  ),
+);
+
+/**
+ * Which pro teams play on each day of a fantasy week (from ESPN, see
+ * @/lib/schedule). Daily, so postponed games are picked up. Saved per league
+ * like the Yahoo reads, because leagues can set their weeks differently.
+ */
+export const getWeekGames = cache((leagueKey: string, week: number, sport: SportId, start: string, end: string) =>
+  sharedRead({ kind: "week-games", key: `${leagueKey}:w${week}`, tier: "daily", trackAge: false }, () =>
+    fetchWeekGames(sport, start, end),
   ),
 );
 

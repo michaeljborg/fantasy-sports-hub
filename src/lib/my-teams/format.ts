@@ -18,6 +18,11 @@ export function dayText(date: string) {
   return Number.isNaN(d.getTime()) ? date : DAY.format(d);
 }
 
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+
+/** "Tue" for a Yahoo date. */
+export const weekdayText = (date: string) => WEEKDAY.format(new Date(`${date}T00:00:00Z`));
+
 /** "Nov 23 – 29", or "Nov 30 – Dec 6" across months. */
 export function weekRangeText(start?: string, end?: string) {
   if (!start || !end) return undefined;

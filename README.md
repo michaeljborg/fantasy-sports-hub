@@ -30,8 +30,9 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
 **Weekly Matchup** (`/weekly-matchup/<team>`) covers your own teams in all three sports, with a switcher for teams and one for sports. Only **My Team** is connected to Yahoo so far:
-- **Tiles:** this week's score, starters with an injury status, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
-- **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side.
+- **Tiles:** this week's score, Sit / Start, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
+- **Sit / Start** counts the days left this week when more of your players have a game than your lineup can hold, so someone has to be benched. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Football sets one lineup a week, so it counts starters who are hurt or on bye instead.
+- **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side. Basketball and hockey also mark the days each player has a game.
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
 The Matchup, Sit / Start, Waiver Wire and Trade Targets tabs show a made-up basketball team and are labeled **Sample**.
@@ -113,6 +114,8 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
 | `/league/{league_key}/transactions;types=waiver,pending_trade;team_key=…` | Pending claims and trade offers (your own team only) | `team.ts` → `getPending()` |
 
+**Game schedule:** Yahoo's API has none, so `src/lib/schedule.ts` reads which pro teams play each day from ESPN's public scoreboard (`site.api.espn.com`, one request per day of the week, no key). It's undocumented: if it fails, Sit / Start and the game marks are left out. Read it through `getWeekGames()` in `team.ts`.
+
 Requests go through `yahooGet()` (`client.ts`), and `parse.ts` flattens Yahoo's nested JSON. Show "Fantasy data provided by Yahoo Fantasy" wherever Yahoo data appears.
 
 **Debugging (dev only):**
@@ -126,7 +129,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 | Data | Refreshes |
 |---|---|
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
-| Season stats, team details; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
+| Season stats, team details, the game schedule; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
@@ -140,7 +143,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
-  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls, fewer when My Teams or a league mate already loaded some.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
@@ -167,6 +170,7 @@ src/
     weekly-matchup/      Weekly Matchup loaders and scoring (My Team tab)
     yahoo/               Yahoo auth, API client, parsing, saved snapshots
     fantasy/, draft/     Weekly Matchup's sample tabs and Draft Prep (mock data)
+    schedule.ts          Pro game schedule (ESPN)
     db.ts                Neon Postgres client
     next-errors.ts       Rethrows Next's internal errors inside catch blocks
   proxy.ts               Invite gate, token refresh and user-ID backfill
