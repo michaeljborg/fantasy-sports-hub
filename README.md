@@ -33,7 +33,7 @@ Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same 
 
 My Team:
 - **Tiles:** this week's score, Sit / Start, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
-- **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side. Basketball and hockey also mark the days each player has a game.
+- **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side.
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
 Sit / Start:
@@ -120,7 +120,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
 | `/league/{league_key}/transactions;types=waiver,pending_trade;team_key=…` | Pending claims and trade offers (your own team only) | `team.ts` → `getPending()` |
 
-**Game schedule:** Yahoo's API has none, so `src/lib/schedule.ts` reads who each pro team plays each day from ESPN's public scoreboard (`site.api.espn.com`, one request per day of the week, no key). It's undocumented: if it fails, Sit / Start and the game marks are left out. Read it through `getWeekGames()` in `team.ts`.
+**Game schedule:** Yahoo's API has none, so `src/lib/schedule.ts` reads who each pro team plays each day from ESPN's public scoreboard (`site.api.espn.com`, one request per day of the week, no key). It's undocumented: if it fails, Sit / Start leaves the schedule out. Read it through `getWeekGames()` in `team.ts`.
 
 Requests go through `yahooGet()` (`client.ts`), and `parse.ts` flattens Yahoo's nested JSON. Show "Fantasy data provided by Yahoo Fantasy" wherever Yahoo data appears.
 

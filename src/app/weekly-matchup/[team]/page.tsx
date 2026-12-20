@@ -30,14 +30,14 @@ async function MyTeam({ params }: { params: TeamParams }) {
   if (result.status === "signed-out") redirect(WEEKLY_MATCHUP_BASE);
   if (result.status === "not-found") notFound();
   if (result.status === "error") return <LoadError problem={result.problem} what="this team" />;
-  const { league, players, weekStats, games, today, season } = result.data;
+  const { league, players, weekStats, season } = result.data;
 
   return (
     <>
       {players.length ? (
         <div className="space-y-6">
           <SummaryTiles data={result.data} teamKey={teamKey} slug={slug} />
-          <Roster league={league} players={players} weekStats={weekStats} games={games} today={today} />
+          <Roster league={league} players={players} weekStats={weekStats} />
           <SeasonProfile league={league} season={season} teamKey={teamKey} />
         </div>
       ) : (
