@@ -1,13 +1,16 @@
+import Link from "next/link";
 import { Panel } from "@/components/dashboard/panel";
 import { GROUPS, PlayerStatus } from "@/components/my-teams/roster-list";
 import { Empty } from "@/components/my-teams/states";
-import { pointsText, weekdayText } from "@/lib/my-teams/format";
+import { sectionHref } from "@/lib/fantasy/sections";
+import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
 import { groupOf } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { gamesOf, type Game, type WeekGames } from "@/lib/schedule";
 import { canStart, lineupDays, startersToCheck, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
-import type { SitStartData } from "@/lib/weekly-matchup/loaders";
+import type { PastLineupData, SitStartData } from "@/lib/weekly-matchup/loaders";
 import type { RosterPlayer } from "@/lib/yahoo/team";
+import { DayLink } from "./day-link";
 import { PlayerCell } from "./roster";
 
 type ScheduleData = SitStartData & { games: WeekGames };
@@ -21,11 +24,19 @@ export const hasSchedule = (data: SitStartData): data is ScheduleData =>
  * a lineup a day, so they get the week's days; football sets one a week, so it
  * gets the starters to replace.
  */
-export function SitStartFrame({ data, children }: { data: ScheduleData; children: React.ReactNode }) {
+export function SitStartFrame({
+  data,
+  slug,
+  children,
+}: {
+  data: ScheduleData;
+  slug: string;
+  children: React.ReactNode;
+}) {
   const football = data.league.sport === "football";
   return (
     <div className="space-y-6">
-      {!football && <WeekStrip {...data} />}
+      {!football && <WeekStrip {...data} slug={slug} />}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">{children}</div>
         {football && (
@@ -38,10 +49,27 @@ export function SitStartFrame({ data, children }: { data: ScheduleData; children
   );
 }
 
+/**
+ * Where a day opens: past days the lineup you had, today the current one. Days to
+ * come have nothing to look back at yet.
+ */
+function dayHref(slug: string, day: string, today: string) {
+  const week = sectionHref(slug, "sit-start");
+  return day < today ? `${week}/${day}` : day === today ? week : undefined;
+}
+
 /** The schedule with your current lineup, or why there isn't one. */
-export function CurrentSchedule({ data }: { data: SitStartData }) {
+export function CurrentSchedule({ data, slug }: { data: SitStartData; slug: string }) {
   if (hasSchedule(data)) {
-    return <GameGrid players={data.players} games={data.games} today={data.today} />;
+    return (
+      <GameGrid
+        players={data.players}
+        games={data.games}
+        day={data.today}
+        today={data.today}
+        slug={slug}
+      />
+    );
   }
   if (!data.players.length) return <Empty title="No players yet">Lineup decisions show up here after the draft.</Empty>;
   // Injuries don't need the schedule.
@@ -50,6 +78,26 @@ export function CurrentSchedule({ data }: { data: SitStartData }) {
     return <Empty title="No matchup this week">Lineup decisions show up here in weeks you play.</Empty>;
   }
   return <Empty title="Couldn't load the game schedule">Try again in a few minutes.</Empty>;
+}
+
+/** The schedule with the lineup you had on a past day. */
+export function PastSchedule({
+  data: { players, games, day, today },
+  slug,
+}: {
+  data: PastLineupData;
+  slug: string;
+}) {
+  if (!players.length) return <Empty title="No players that day">Your roster was empty on {dayText(day)}.</Empty>;
+  return (
+    <GameGrid
+      players={players}
+      games={games}
+      day={day}
+      today={today}
+      slug={slug}
+    />
+  );
 }
 
 export function WarningTag({ children }: { children: React.ReactNode }) {
@@ -64,43 +112,53 @@ export function WarningTag({ children }: { children: React.ReactNode }) {
 
 /**
  * The week at a glance: players with a game vs. starting slots, per day. Past
- * days are counted with today's roster.
+ * days are counted with today's roster, and link to the lineup you had.
  */
-function WeekStrip({ league, players, games, today }: ScheduleData) {
+function WeekStrip({ league, players, games, today, slug }: ScheduleData & { slug: string }) {
   const slots = startingSlots(league.rosterSlots).length;
   return (
     <Panel title={`Week ${league.currentWeek}`}>
       <ol className="-mx-5 grid grid-cols-7 overflow-hidden border-y border-fg/35 text-center sm:mx-0 sm:rounded-xl sm:border-x">
-        {lineupDays(players, league.rosterSlots, games).map((d) => (
-          <li key={d.day} className="relative border-r border-fg/35 last:border-r-0">
-            {d.sit > 0 && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute top-1 left-1 size-1 rounded-full bg-danger sm:top-2 sm:left-2 sm:size-1.5"
-              />
-            )}
-            <div className={cn("space-y-1 py-2", d.day === today && "bg-fg/10")}>
-              <p className={cn("text-xs", d.day === today ? "font-semibold" : "font-medium text-fg-muted")}>
-                {d.day === today ? (
-                  <>
-                    <span className="max-sm:hidden">Today</span>
-                    <span className="sm:hidden">{weekdayText(d.day)}</span>
-                  </>
-                ) : (
-                  weekdayText(d.day)
-                )}{" "}
-                {Number(d.day.slice(8))}
-              </p>
-              {/* Phones are too narrow for both on one line. */}
-              <div className="flex flex-col items-center justify-center gap-1 text-xs tabular-nums md:flex-row md:gap-1.5">
-                <span className="text-fg-muted">
-                  {d.playing}/{slots}
-                </span>
-                <DayCall day={d} />
-              </div>
-            </div>
-          </li>
-        ))}
+        {lineupDays(players, league.rosterSlots, games).map((d) => {
+          const href = dayHref(slug, d.day, today);
+          return (
+            <li key={d.day} className="relative border-r border-fg/35 last:border-r-0">
+              {d.sit > 0 && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1 left-1 size-1 rounded-full bg-danger sm:top-2 sm:left-2 sm:size-1.5"
+                />
+              )}
+              <DayLink day={d.day} isToday={d.day === today} href={href}>
+                <div
+                  className={cn(
+                    "space-y-1 py-2 transition-colors group-data-open:bg-fg/10",
+                    href && "group-hover:not-group-data-open:bg-surface-muted",
+                  )}
+                >
+                  <p className={cn("text-xs", d.day === today ? "font-semibold" : "font-medium text-fg-muted")}>
+                    {d.day === today ? (
+                      <>
+                        <span className="max-sm:hidden">Today</span>
+                        <span className="sm:hidden">{weekdayText(d.day)}</span>
+                      </>
+                    ) : (
+                      weekdayText(d.day)
+                    )}{" "}
+                    {Number(d.day.slice(8))}
+                  </p>
+                  {/* Phones are too narrow for both on one line. */}
+                  <div className="flex flex-col items-center justify-center gap-1 text-xs tabular-nums md:flex-row md:gap-1.5">
+                    <span className="text-fg-muted">
+                      {d.playing}/{slots}
+                    </span>
+                    <DayCall day={d} />
+                  </div>
+                </div>
+              </DayLink>
+            </li>
+          );
+        })}
       </ol>
     </Panel>
   );
@@ -174,11 +232,16 @@ function StartersToCheck({ players, games, today }: SitStartData) {
 function GameGrid({
   players,
   games,
+  day: shownDay,
   today,
+  slug,
 }: {
   players: RosterPlayer[];
   games: WeekGames;
+  /** The day the lineup is from, highlighted */
+  day: string;
   today: string;
+  slug: string;
 }) {
   const football = games.sport === "football";
   const gamesByPlayer = new Map(players.map((p) => [p.playerKey, gamesOf(games, p.proTeam)]));
@@ -200,20 +263,41 @@ function GameGrid({
               <th scope="col" className={cn(playerCell, "text-left font-medium")}>
                 Player
               </th>
-              {days.map(({ day }) => (
-                <th
-                  key={day}
-                  scope="col"
-                  aria-current={day === today ? "date" : undefined}
-                  className={cn(
-                    "border-r border-border-strong py-2 font-medium last:border-r-0",
-                    day === today && "bg-brand text-brand-fg",
-                  )}
-                >
-                  {weekdayText(day)}
-                  <span className="block font-display text-lg leading-none font-bold">{Number(day.slice(8))}</span>
-                </th>
-              ))}
+              {days.map(({ day }) => {
+                const shown = day === shownDay;
+                // Football has one lineup a week, so its days don't open.
+                const href = football ? undefined : dayHref(slug, day, today);
+                const label = (
+                  <>
+                    {weekdayText(day)}
+                    <span className="block font-display text-lg leading-none font-bold">{Number(day.slice(8))}</span>
+                  </>
+                );
+                return (
+                  <th
+                    key={day}
+                    scope="col"
+                    aria-current={shown ? "date" : undefined}
+                    className={cn(
+                      "border-r border-border-strong p-0 font-medium last:border-r-0",
+                      shown && "bg-brand text-brand-fg",
+                    )}
+                  >
+                    {href && !shown ? (
+                      <Link
+                        href={href}
+                        scroll={false}
+                        title={day === today ? "Your current lineup" : `Your lineup on ${dayText(day)}`}
+                        className="block py-2 -outline-offset-2 transition-colors hover:bg-surface-muted hover:text-fg"
+                      >
+                        {label}
+                      </Link>
+                    ) : (
+                      <span className="block py-2">{label}</span>
+                    )}
+                  </th>
+                );
+              })}
               {!football && (
                 <th scope="col" className="font-medium">
                   Games

@@ -21,10 +21,10 @@ export default function SitStartPage({ params }: PageProps<"/weekly-matchup/[tea
 }
 
 async function Current({ params }: { params: TeamParams }) {
-  const { teamKey, leagueKey } = await keysFromParams(params);
+  const { slug, teamKey, leagueKey } = await keysFromParams(params);
   const result = await loadSitStart(teamKey, leagueKey);
   if (result.status === "signed-out") redirect(WEEKLY_MATCHUP_BASE);
   if (result.status === "not-found") notFound();
   if (result.status === "error") return <LoadError problem={result.problem} what="this team" />;
-  return <CurrentSchedule data={result.data} />;
+  return <CurrentSchedule data={result.data} slug={slug} />;
 }

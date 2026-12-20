@@ -426,6 +426,21 @@ async function fetchRoster(teamKey: string): Promise<RosterPlayer[]> {
     .filter((p) => p.playerKey);
 }
 
+/** The lineup on one day ("YYYY-MM-DD"), without stats. */
+async function fetchRosterDay(teamKey: string, day: string): Promise<RosterPlayer[]> {
+  const content = await yahooGet(`/team/${teamKey}/roster;date=${day}`);
+  const players = list(child(fields(content.team).roster, "players"), "player").map(fields);
+  const isOtherDay = (p: Obj) => (str(child(p.selected_position, "date")) ?? day) !== day;
+  if (players.some(isOtherDay)) throw new Error(`Yahoo didn't send the lineup for ${day}`);
+  return (
+    players
+      .map(parsePlayer)
+      .filter((p) => p.playerKey)
+      // Injuries are as of now, not that day.
+      .map((p) => ({ ...p, status: undefined, statusFull: undefined, injuryNote: undefined }))
+  );
+}
+
 /** One player's stats for a week, as Yahoo displays them. */
 export type PlayerWeek = Pick<RosterPlayer, "stats" | "points">;
 
@@ -775,6 +790,17 @@ export const getDraft = cache((teamKey: string, leagueKey: string, sport?: Sport
 export const getRoster = cache((teamKey: string) =>
   // v2: v1 rows hold one day's or one week's stats instead of the season's.
   sharedRead({ kind: "roster-v2", key: teamKey, tier: "hourly" }, () => fetchRoster(teamKey)),
+);
+
+/**
+ * The lineup on a past day. It can't change any more, so this uses the slowest
+ * tier. Saved per user: only your own teams show it.
+ */
+export const getRosterDay = cache((teamKey: string, day: string, sport?: SportId) =>
+  // v2: v1 rows have another shape, with stats.
+  leagueRead({ kind: "roster-day-v2", key: `${teamKey}:d${day}`, tier: "weekly", sport }, () =>
+    fetchRosterDay(teamKey, day),
+  ),
 );
 
 /** The roster's stats so far this week. Hourly, keyed by week. */

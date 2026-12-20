@@ -12,6 +12,7 @@ import {
   currentWeekOf,
   getLeague,
   getRoster,
+  getRosterDay,
   getRosterWeek,
   getScoreboard,
   getSeasonStats,
@@ -98,5 +99,25 @@ export async function loadSitStart(teamKey: string, leagueKey: string) {
   });
 }
 
+/**
+ * Your lineup on a past day of this week. Null for any other day, which also
+ * keeps `day` (from the URL) out of the Yahoo request unless it's a real one.
+ */
+export async function loadPastLineup(teamKey: string, leagueKey: string, day: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    // Football has one lineup a week.
+    if (!week || league.sport === "football") return null;
+    const games = await loadWeekGames(league, teamKey, week);
+    const today = easternToday();
+    if (!games?.days.includes(day) || day >= today) return null;
+    return { games, day, today, players: await getRosterDay(teamKey, day, league.sport) };
+  });
+}
+
+export type PastLineupData = NonNullable<Extract<Awaited<ReturnType<typeof loadPastLineup>>, { status: "ok" }>["data"]>;
 export type SitStartData = Extract<Awaited<ReturnType<typeof loadSitStart>>, { status: "ok" }>["data"];
 export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];

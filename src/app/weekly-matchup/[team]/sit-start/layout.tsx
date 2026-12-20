@@ -5,7 +5,7 @@ import { hasSchedule, SitStartFrame } from "@/components/weekly-matchup/sit-star
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadSitStart } from "@/lib/weekly-matchup/loaders";
 
-/** Everything around the schedule, shown once the data is in. */
+/** Everything around the schedule, so only the schedule changes when you pick a day. */
 export default function SitStartLayout({ children, params }: LayoutProps<"/weekly-matchup/[team]/sit-start">) {
   return (
     <Suspense fallback={<TabSkeleton />}>
@@ -22,7 +22,7 @@ async function Frame({ params, children }: { params: TeamParams; children: React
   return (
     <>
       {hasSchedule(result.data) ? (
-        <SitStartFrame data={result.data}>
+        <SitStartFrame data={result.data} slug={slug}>
           {children}
         </SitStartFrame>
       ) : (

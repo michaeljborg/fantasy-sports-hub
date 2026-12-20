@@ -37,7 +37,7 @@ My Team:
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
 Sit / Start:
-- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces.
+- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces. Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
 - **Football** sets one lineup a week, so it lists starters who are hurt or on bye and haven't played yet, with the bench players who can fill each slot.
 
 The Matchup tab shows a made-up basketball team and is labeled **Sample**.
@@ -114,6 +114,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/team/{team_key}` | Waivers, FAAB, moves, trades, draft grade, managers | `team.ts` → `getTeamDetails()` |
 | `/team/{team_key}/matchups;weeks={week}` | This week's opponent (no scores) | `team.ts` → `getThisWeek()` |
 | `/team/{team_key}/roster/players/stats;type=season` | Roster with injuries and season stats (falls back to `/roster`). Without `type`, Yahoo sends today's stats (basketball, hockey) or this week's (football) | `team.ts` → `getRoster()` |
+| `/team/{team_key}/roster;date={day}` | The lineup on a past day. Basketball and hockey only | `team.ts` → `getRosterDay()` |
 | `/team/{team_key}/roster/players/stats;type=week;week={week}` | Each rostered player's stats this week | `team.ts` → `getRosterWeek()` |
 | `/team/{team_key}/draftresults` and `/league/{league_key}/players;player_keys=…` | Draft picks and player names (25 per request) | `team.ts` → `getDraft()` |
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
@@ -136,9 +137,10 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details, the game schedule; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
+| Lineups on past days | When first opened. They don't change, so they use the weekly refresh |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
-- **Private:** your team list and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
+- **Private:** your team list, past lineups, and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
 
 - **One query per page:** each team or league page reads everything it needs in a single database query.
 - **Refresh button:** each tab and league page shows when its data was fetched, plus **Refresh** to fetch it again now. Refreshing shared data updates it for the whole league; shared copies under 5 minutes old are kept.

@@ -106,6 +106,12 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** it's undocumented and can change or stop; the page then leaves the schedule out. Team codes differ from Yahoo's in a few places (`ESPN_CODE`), and a wrong one would show as a team without games.
 - **Files:** `src/lib/schedule.ts`, `src/lib/weekly-matchup/lineup.ts`
 
+### 2.10 Past lineups have their own page
+- **Decision:** each past day of the week opens at `/sit-start/<date>`. It shows the same schedule, with the players in the slots they had that day. The rest of the tab sits in a layout, so only the schedule changes.
+- **Why:** lineups load one at a time, when opened: one Yahoo call per day, then reused. Loading the whole week up front would be up to 6 more calls for days most people won't open.
+- **Cost:** only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
+- **Files:** `src/app/weekly-matchup/[team]/sit-start/`, `src/components/weekly-matchup/sit-start.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)

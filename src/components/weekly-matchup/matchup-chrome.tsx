@@ -63,6 +63,7 @@ export async function MatchupTabs({ params }: { params: TeamParams }) {
     label: s.label,
     href: sectionHref(slug, s.id),
     badge: s.sample ? "Sample" : undefined,
+    nested: s.id === "sit-start",
   }));
   return (
     <Suspense fallback={<SectionTabsView items={tabs} />}>
