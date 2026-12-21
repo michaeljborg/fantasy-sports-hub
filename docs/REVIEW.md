@@ -115,7 +115,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 ### 2.11 Live Matchup: "close" and games left are estimates
 - **Decision:** the Live Matchup tab compares the two teams from the saved scoreboard. A category is "close" when the gap is within 0.4 × the square root of the average total (at least 1), .015 for percentages, or 5% for averages such as goals against. Games left counts the fullest lineup each remaining day, for both teams. Points leagues show the points and games left only. Until both teams have a value, a category shows 0 for what's missing, sits under Close as "Pending", and isn't added to the score.
 - **Why:** the mock had a fixed margin for each of its nine basketball categories. Leagues choose their own categories, so one rule has to work for all of them; it gives about the same margins as the mock did.
-- **Cost:** "close" ignores the games left and the day of the week, so gaps early in the week look more settled than they are. Percentages are recognized by how Yahoo writes them. Today's games count even after they're played, since the saved schedule has no results. The opponent's roster is one more Yahoo call, and Refresh doesn't clear it (at most an hour old).
+- **Cost:** "close" ignores the games left and the day of the week, so gaps early in the week look more settled than they are. Percentages are recognized by how Yahoo writes them. Today's games count even after they're played, since the saved schedule has no results. The opponent's roster is one more Yahoo call.
 - **Files:** `src/lib/weekly-matchup/matchup.ts`, `lineup.ts`, `src/components/weekly-matchup/matchup-view.tsx`
 
 ### 2.12 Matchup Preview is its own tab
@@ -161,7 +161,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 - **Why:** bumping `VERSION` after a parser fix makes every old snapshot stale at once. Showing an old copy beats showing an error page.
 
 ### 3.5 Refresh button and "Yahoo data from" line
-- **Decision:** each tab and league page shows when its data was fetched. Refresh deletes the saved data for the team and its league (or just the league, on a league page), plus your team list, then re-renders the page. Shared copies under 5 minutes old are kept.
+- **Decision:** each tab and league page shows when its data was fetched. Refresh deletes the saved data for the team, this week's opponent and their league (or just the league, on a league page), plus your team list, then re-renders the page. Shared copies under 5 minutes old are kept.
 - **Why:** an escape hatch for mid-week changes, such as a trade.
 
 ### 3.6 One database query per page

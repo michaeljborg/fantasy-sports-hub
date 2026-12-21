@@ -162,7 +162,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
-  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Live Matchup uses the same reads plus one: the opponent's roster. Refresh doesn't clear that one, so it can be up to an hour old.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Live Matchup uses the same reads plus one: the opponent's roster.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
