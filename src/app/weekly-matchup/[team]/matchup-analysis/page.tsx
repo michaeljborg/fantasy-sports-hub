@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DataAge } from "@/components/my-teams/data-age";
 import { Empty, LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
+import { AdvancedPrediction, AdvancedPredictionSkeleton } from "@/components/weekly-matchup/advanced-prediction";
 import { MatchupAnalysis } from "@/components/weekly-matchup/matchup-analysis";
 import { WEEKLY_MATCHUP_BASE } from "@/lib/fantasy/sections";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
@@ -32,7 +33,15 @@ async function Analysis({ params }: { params: TeamParams }) {
   return (
     <>
       {result.data ? (
-        <MatchupAnalysis data={result.data} />
+        <MatchupAnalysis
+          data={result.data}
+          advanced={
+            // On its own, so the rosters it loads don't hold up the basic prediction.
+            <Suspense fallback={<AdvancedPredictionSkeleton />}>
+              <AdvancedPrediction teamKey={teamKey} leagueKey={leagueKey} />
+            </Suspense>
+          }
+        />
       ) : (
         <Empty title="No matchup this week">The analysis shows up here in weeks you have an opponent.</Empty>
       )}

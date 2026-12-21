@@ -132,6 +132,13 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** it ignores injuries, roster moves, this week's schedule and the score so far. Real weeks vary more than the margin allows for, so the actual score can fall outside the worst and best case. Hiding the tab needs the league, so the tab bar now waits for the same read as the header on the first visit.
 - **Files:** `src/lib/weekly-matchup/prediction.ts`, `src/components/weekly-matchup/matchup-analysis.tsx`
 
+### 2.14 Advanced prediction: averages from Yahoo, algorithm in its own file
+- **Decision:** the algorithm (`advanced-prediction.ts`) has no Yahoo or UI code; `player-averages.ts` turns Yahoo's stats into its input. Rules, decisions and limits: [ADVANCED-PREDICTION.md](ADVANCED-PREDICTION.md).
+- **Why:** the algorithm will change more than the rest. Yahoo has per-game averages (`type=average_season`, checked against a real response), so games played aren't needed.
+- **Changed:** it first used today's lineup for the whole week, which dropped every game of players benched today. It now reads each day's lineup.
+- **Cost:** 9 Yahoo calls on a first visit: one per day for both lineups (3 at a time, in their own `<Suspense>`), and 2 for averages. After that, today and the days to come are read again hourly. Lineups are saved per user until it's confirmed that everyone sees the same ones for future days. Basketball only: hockey's goalie averages can't be added up.
+- **Files:** `src/lib/weekly-matchup/advanced-prediction.ts`, `player-averages.ts`, `src/components/weekly-matchup/advanced-prediction.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)
@@ -250,4 +257,4 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 2. Don't cache error results in the private loaders (D4).
 3. Add tests (D12).
 4. Optionally add an `.env.example` template. For now the README lists the variables directly.
-5. Advanced prediction on Matchup Analysis (2.13). It could account for current rosters, injuries, games this week and the score so far.
+5. Improve the advanced prediction: see "Later, maybe" in [ADVANCED-PREDICTION.md](ADVANCED-PREDICTION.md).

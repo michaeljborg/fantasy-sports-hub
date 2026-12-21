@@ -43,7 +43,7 @@ Matchup Preview:
 Matchup Analysis (category leagues only, after the first full week):
 - **Basic prediction:** the score if each category goes to the team with the better weekly average this season.
 - **Worst and best case:** the score if you lose, or win, every toss-up. A toss-up is a category where the averages are "close", by the same rule as the Live Matchup tab. The rules are in [MATCHUP-RULES.md](docs/MATCHUP-RULES.md).
-- **Advanced prediction:** planned, not built.
+- **Advanced prediction** (basketball): each player's per-game averages × the games they start this week, added up for both teams, with every player's totals. It uses the lineup set for each day, so games on the bench don't count. It covers the full week and ignores actual results. How it works: [ADVANCED-PREDICTION.md](docs/ADVANCED-PREDICTION.md).
 
 Live Matchup:
 - **Score:** categories won, lost and tied so far this week, or points in points leagues, with each team's record.
@@ -128,6 +128,8 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/team/{team_key}/roster/players/stats;type=season` | Roster with injuries and season stats (falls back to `/roster`). Without `type`, Yahoo sends today's stats (basketball, hockey) or this week's (football) | `team.ts` → `getRoster()` |
 | `/team/{team_key}/roster;date={day}` | The lineup on a past day. Basketball and hockey only | `team.ts` → `getRosterDay()` |
 | `/team/{team_key}/roster/players/stats;type=week;week={week}` | Each rostered player's stats this week | `team.ts` → `getRosterWeek()` |
+| `/teams;team_keys={yours},{opponent}/roster;date={day}` | Both lineups on one day of the week, past or to come, for the advanced prediction | `team.ts` → `getMatchupLineups()` |
+| `/team/{team_key}/roster/players/stats;type=average_season` | Each rostered player's per-game averages, with makes and attempts (`4.1/10.0`). For the advanced prediction, basketball only | `team.ts` → `getRosterAverages()` |
 | `/team/{team_key}/draftresults` and `/league/{league_key}/players;player_keys=…` | Draft picks and player names (25 per request) | `team.ts` → `getDraft()` |
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
 | `/league/{league_key}/transactions;types=waiver,pending_trade;team_key=…` | Pending claims and trade offers (your own team only) | `team.ts` → `getPending()` |
@@ -148,11 +150,12 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 |---|---|
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details, the game schedule; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
-| Roster, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
+| Roster, players' averages, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
+| Lineups for today and the days to come (advanced prediction) | At most hourly |
 | Lineups on past days | When Sit / Start is first opened: one call per past day of the week, up to 6. They don't change, so they use the weekly refresh |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.
-- **Private:** your team list, past lineups, and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
+- **Private:** your team list, daily lineups, and pending claims and offers are saved under your own key. Team details are too, until it's confirmed that Yahoo sends owners and league mates the same fields.
 
 - **One query per page:** each team or league page reads everything it needs in a single database query.
 - **Refresh button:** each tab and league page shows when its data was fetched, plus **Refresh** to fetch it again now. Refreshing shared data updates it for the whole league; shared copies under 5 minutes old are kept.
@@ -162,7 +165,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
-  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Live Matchup uses the same reads plus one: the opponent's roster.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Live Matchup uses the same reads plus one: the opponent's roster. Matchup Analysis makes one call per day of the week for both teams' lineups, plus 2 for player averages: 9 on a first visit.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 

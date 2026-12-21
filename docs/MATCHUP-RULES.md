@@ -14,6 +14,8 @@ For each category, compare both teams' weekly averages this season:
 
 "Better" follows the league's settings, so fewer turnovers is better. A category is left out if either team has no season value.
 
+The advanced prediction uses the same rules on each team's projected totals: [ADVANCED-PREDICTION](ADVANCED-PREDICTION.md).
+
 ## The margin
 
 It depends on the kind of stat. "Average" is the average of the two teams' numbers.

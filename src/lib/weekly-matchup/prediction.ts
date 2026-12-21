@@ -8,7 +8,7 @@ import { averagesPerWeek, isClose } from "./matchup";
 
 export type CategoryCall = {
   category: StatCategory;
-  /** Weekly averages, as text */
+  /** Each team's number, as text */
   mine: string;
   theirs: string;
   /** Who has the better average: 1 you, -1 them, 0 even */
@@ -40,7 +40,7 @@ export function callCategories(mine: SeasonStats, theirs: SeasonStats, weeks: nu
 }
 
 /** The score if the averages hold, and if every toss-up goes against you or your way. */
-export function predict(calls: CategoryCall[]): { predicted: Record3; worst: Record3; best: Record3 } {
+export function predict(calls: Pick<CategoryCall, "lead" | "tossUp">[]): { predicted: Record3; worst: Record3; best: Record3 } {
   const tossUps = calls.filter((c) => c.tossUp).length;
   const count = (lead: number, all = true) => calls.filter((c) => c.lead === lead && (all || !c.tossUp)).length;
   const [safeWins, safeLosses] = [count(1, false), count(-1, false)];
