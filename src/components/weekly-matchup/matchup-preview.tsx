@@ -3,7 +3,7 @@ import { ThisWeekCard } from "@/components/my-teams/this-week-card";
 import { ordinal } from "@/lib/fantasy/format";
 import { cn } from "@/lib/navigation";
 import type { MatchupPreviewData } from "@/lib/weekly-matchup/loaders";
-import { num } from "@/lib/yahoo/parse";
+import { averagesPerWeek } from "@/lib/weekly-matchup/matchup";
 import { RankChart, rankedCategories } from "./season-profile";
 import { ViewPanel, type PanelView } from "./view-panel";
 
@@ -36,15 +36,11 @@ export function MatchupPreview({ data, teamKey }: { data: MatchupPreviewData; te
   );
 }
 
-/** Category totals as averages per week. Percentages and averages (written with decimals) already are. */
+/** The rows with averages per week instead of season totals. */
 const perWeek = (rows: Row[], weeks: number) =>
   rows.map((r) => {
-    if ([r.mine, r.theirs].some((side) => side.value.includes("."))) return r;
-    const average = (side: Side) => {
-      const total = num(side.value);
-      return total === undefined ? side : { ...side, value: (total / weeks).toFixed(1) };
-    };
-    return { ...r, mine: average(r.mine), theirs: average(r.theirs) };
+    const [mine, theirs] = averagesPerWeek([r.mine.value, r.theirs.value], weeks);
+    return { ...r, mine: { ...r.mine, value: mine.text }, theirs: { ...r.theirs, value: theirs.text } };
   });
 
 /** Both teams' league ranks together, with a switch between season totals and averages. */

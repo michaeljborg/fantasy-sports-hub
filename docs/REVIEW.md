@@ -125,6 +125,13 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** season totals include players a team has since dropped, and count players who are hurt now. A week that runs longer than usual still counts as one.
 - **Files:** `src/app/weekly-matchup/[team]/matchup-preview/`, `src/components/weekly-matchup/matchup-preview.tsx`, `src/components/dashboard/radar-chart.tsx`
 
+### 2.13 Matchup Analysis: a basic prediction from season averages
+- **Rules:** [MATCHUP-RULES.md](MATCHUP-RULES.md)
+- **Decision:** each category goes to the team with the better weekly average. Categories within the "close" margin (2.11) are toss-ups; losing or winning all of them gives the worst and best case. The tab is hidden in leagues without categories, like the league Stats tab in football.
+- **Why:** it's easy to explain, and it uses the same saved reads as the Preview, so it adds no Yahoo calls.
+- **Cost:** it ignores injuries, roster moves, this week's schedule and the score so far. Real weeks vary more than the margin allows for, so the actual score can fall outside the worst and best case. Hiding the tab needs the league, so the tab bar now waits for the same read as the header on the first visit.
+- **Files:** `src/lib/weekly-matchup/prediction.ts`, `src/components/weekly-matchup/matchup-analysis.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)
@@ -183,7 +190,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 ### 4.2 Placeholders the same size as the real content
 - **Decision:**
   - The header skeleton matches the real header row heights.
-  - The tab bar renders straight away, since it only needs the URL.
+  - The tab bar renders straight away, since it only needs the URL (except in Weekly Matchup and leagues, which hide a tab in some leagues; a placeholder shows until then).
   - The home-page skeleton matches the team-card grid.
 - **Why:** so nothing moves when real content replaces a placeholder.
 
@@ -243,3 +250,4 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 2. Don't cache error results in the private loaders (D4).
 3. Add tests (D12).
 4. Optionally add an `.env.example` template. For now the README lists the variables directly.
+5. Advanced prediction on Matchup Analysis (2.13). It could account for current rosters, injuries, games this week and the score so far.

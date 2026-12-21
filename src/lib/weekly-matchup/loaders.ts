@@ -20,6 +20,7 @@ import {
   getTeamDetails,
   getThisWeek,
   getWeekGames,
+  isCategoryLeague,
   mapLimit,
   type LeagueInfo,
   type RosterPlayer,
@@ -39,6 +40,8 @@ export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
       team: teams.find((t) => t.teamKey === teamKey)!,
       teams,
       week,
+      /** Undefined if the league couldn't be loaded */
+      hasCategories: league ? isCategoryLeague(league) : undefined,
       dates: week ? await getThisWeek(teamKey, week, league?.sport).catch(fallbackTo(null)) : null,
     };
   });
@@ -83,7 +86,7 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
 }
 
 /**
- * The Matchup Preview tab: this week's opponent and both teams' season ranks,
+ * The Matchup Preview and Matchup Analysis tabs: this week's opponent and both teams' season ranks,
  * which come from one saved read of the whole league's totals. Null without an
  * opponent this week.
  */

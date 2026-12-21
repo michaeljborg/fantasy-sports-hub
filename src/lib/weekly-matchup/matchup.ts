@@ -70,6 +70,24 @@ function closeMargin(size: number, decimals: number) {
   return size <= 1 ? 0.015 : size * 0.05;
 }
 
+/** Whether a category's two values are close enough to flip, by the same rule as the Matchup tab. */
+export const isClose = (a: number, b: number, isCount: boolean) =>
+  // Rounded, so float noise (.475 - .46) can't decide it.
+  Number(Math.abs(a - b).toFixed(6)) <= closeMargin((Math.abs(a) + Math.abs(b)) / 2, isCount ? 0 : 1);
+
+/**
+ * Two teams' season values in one category as averages per week. Percentages and
+ * averages, which Yahoo writes with decimals, already are.
+ */
+export function averagesPerWeek(values: [string, string], weeks: number) {
+  const isCount = !values.some((v) => v.includes("."));
+  return values.map((text) => {
+    const value = num(text);
+    if (value === undefined || !isCount) return { text, value: value ?? 0, isCount };
+    return { text: (value / weeks).toFixed(1), value: value / weeks, isCount };
+  });
+}
+
 /**
  * Each category side by side. Without a value for both teams it shows as even: a
  * missing value read as 0 would win categories where lower is better.

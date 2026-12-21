@@ -57,13 +57,18 @@ export async function MatchupHeader({ params }: { params: TeamParams }) {
 }
 
 export async function MatchupTabs({ params }: { params: TeamParams }) {
-  const { slug } = await keysFromParams(params);
-  const tabs: TabItem[] = sections.map((s) => ({
-    id: s.id,
-    label: s.label,
-    href: sectionHref(slug, s.id),
-    nested: s.id === "sit-start",
-  }));
+  const { slug, teamKey, leagueKey } = await keysFromParams(params);
+  // Same cached read as the header, which handles anything but "ok".
+  const result = await loadMatchupHeader(teamKey, leagueKey);
+  const noCategories = result.status === "ok" && result.data.hasCategories === false;
+  const tabs: TabItem[] = sections
+    .filter((s) => s.id !== "matchup-analysis" || !noCategories)
+    .map((s) => ({
+      id: s.id,
+      label: s.label,
+      href: sectionHref(slug, s.id),
+      nested: s.id === "sit-start",
+    }));
   return (
     <Suspense fallback={<SectionTabsView items={tabs} />}>
       <SectionTabs items={tabs} />

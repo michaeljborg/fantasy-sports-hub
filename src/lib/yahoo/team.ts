@@ -614,6 +614,10 @@ async function fetchPending(teamKey: string, leagueKey: string): Promise<Transac
 /** Points leagues have points for in the standings; category leagues never do. */
 export const scoresPoints = (league: LeagueInfo) => league.standings.some((r) => r.pointsFor !== undefined);
 
+/** Head-to-head categories, in a sport where Yahoo has season totals for them. */
+export const isCategoryLeague = (league: LeagueInfo) =>
+  isHeadToHead(league) && !isPointsLeague(league) && !scoresPoints(league) && hasStats(league.sport);
+
 /** `final`: Yahoo has the week's results as final. */
 export type Scoreboard = WeekScores & { final: boolean };
 

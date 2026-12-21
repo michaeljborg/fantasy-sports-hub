@@ -29,7 +29,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
-**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. It has four tabs.
+**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. It has five tabs (four in points leagues and football).
 
 My Team:
 - **Tiles:** this week's score, Sit / Start, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
@@ -39,6 +39,11 @@ My Team:
 Matchup Preview:
 - **This week's opponent**, with their record.
 - **Season profiles:** both teams' league ranks per category on one chart and in one table; points leagues compare points for and against. Switch between season totals and averages per week (from the second week on). These are season totals, so they describe the season so far and don't predict the week.
+
+Matchup Analysis (category leagues only, after the first full week):
+- **Basic prediction:** the score if each category goes to the team with the better weekly average this season.
+- **Worst and best case:** the score if you lose, or win, every toss-up. A toss-up is a category where the averages are "close", by the same rule as the Matchup tab. The rules are in [MATCHUP-RULES.md](docs/MATCHUP-RULES.md).
+- **Advanced prediction:** planned, not built.
 
 Matchup:
 - **Score:** categories won, lost and tied so far this week, or points in points leagues, with each team's record.
@@ -174,7 +179,7 @@ src/
     api/yahoo/raw/       Dev-only raw Yahoo JSON viewer
     my-teams/            My Teams pages and the Refresh action
     my-leagues/          League pages and team profiles
-    weekly-matchup/      My Team, Matchup Preview, Matchup and Sit / Start tabs
+    weekly-matchup/      My Team, Matchup Preview, Matchup Analysis, Matchup and Sit / Start tabs
   components/            Shared UI (my-teams/, my-leagues/ and weekly-matchup/ for those apps)
   lib/
     access.ts            Invite codes and the access cookie
