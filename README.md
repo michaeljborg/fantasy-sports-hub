@@ -51,7 +51,7 @@ Live Matchup:
 - **Games left:** games each lineup can still use this week, today's included. It counts only players who fit in the starting slots and aren't ruled out; football counts current starters.
 
 Sit / Start:
-- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces, and the players benched each day who had a game (past days use that day's lineup, the rest your current one). Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
+- **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces, and the players benched each day who had a game (from the lineup set for that day). Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
 - **Football** sets one lineup a week, so it lists starters who are hurt or on bye and haven't played yet, with the bench players who can fill each slot.
 
 ## Setup
@@ -128,7 +128,7 @@ Read-only. The code is in `src/lib/yahoo/`.
 | `/team/{team_key}/roster/players/stats;type=season` | Roster with injuries and season stats (falls back to `/roster`). Without `type`, Yahoo sends today's stats (basketball, hockey) or this week's (football) | `team.ts` → `getRoster()` |
 | `/team/{team_key}/roster;date={day}` | The lineup on a past day. Basketball and hockey only | `team.ts` → `getRosterDay()` |
 | `/team/{team_key}/roster/players/stats;type=week;week={week}` | Each rostered player's stats this week | `team.ts` → `getRosterWeek()` |
-| `/teams;team_keys={yours},{opponent}/roster;date={day}` | Both lineups on one day of the week, past or to come, for the advanced prediction | `team.ts` → `getMatchupLineups()` |
+| `/teams;team_keys={yours},{opponent}/roster;date={day}` | Both lineups on one day of the week, past or to come, for the advanced prediction and the days to come in Sit / Start's Benched panel | `team.ts` → `getMatchupLineups()` |
 | `/team/{team_key}/roster/players/stats;type=average_season` | Each rostered player's per-game averages, with makes and attempts (`4.1/10.0`). For the advanced prediction, basketball only | `team.ts` → `getRosterAverages()` |
 | `/team/{team_key}/draftresults` and `/league/{league_key}/players;player_keys=…` | Draft picks and player names (25 per request) | `team.ts` → `getDraft()` |
 | `/league/{league_key}/transactions;types=add,drop,trade;team_key=…` | Completed adds, drops and trades | `team.ts` → `getMoves()` |
@@ -151,7 +151,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
 | Team list, this week's opponent, draft, power rankings and win-loss per category; standings and settings in head-to-head leagues | Weekly, after Monday 6:00 AM US Eastern (Tuesday for football). Power rankings re-check hourly while a finished week isn't final at Yahoo |
 | Season stats, team details, the game schedule; standings and settings in points and rotisserie leagues | Daily, after 6:00 AM US Eastern |
 | Roster, players' averages, players' stats this week, this week's scores, moves, pending claims and offers | At most hourly |
-| Lineups for today and the days to come (advanced prediction) | At most hourly |
+| Lineups for today and the days to come (advanced prediction, Sit / Start's Benched panel) | At most hourly |
 | Lineups on past days | When Sit / Start is first opened: one call per past day of the week, up to 6. They don't change, so they use the weekly refresh |
 
 - **Shared:** data the whole league can see is saved once (`user_guid = 'shared'`), so league mates reuse it. Every shared read first checks that you have a team in that league.

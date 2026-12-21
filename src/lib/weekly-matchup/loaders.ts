@@ -253,9 +253,10 @@ export async function loadPastLineup(teamKey: string, leagueKey: string, day: st
 }
 
 /**
- * Who sat on your bench with a game, each day of this week: past days from that
- * day's lineup, the rest from your current one. Null without a daily lineup.
- * Up to 6 Yahoo calls late in the week, one per past day not saved yet.
+ * Who's on your bench with a game, each day of this week, from that day's own
+ * lineup: slots are set per day, so today's says nothing about the others. Null
+ * without a daily lineup. Up to 6 Yahoo calls, one per day other than today;
+ * days to come share the advanced prediction's saved lineups.
  */
 export async function loadBenched(teamKey: string, leagueKey: string) {
   "use cache: private";
@@ -264,12 +265,20 @@ export async function loadBenched(teamKey: string, leagueKey: string) {
     const league = await getLeague(leagueKey);
     const week = currentWeekOf(league);
     if (!week || league.sport === "football") return null;
-    const [games, current] = await Promise.all([loadWeekGames(league, teamKey, week), getRoster(teamKey)]);
-    if (!games) return null;
+    const [games, thisWeek, current] = await Promise.all([
+      loadWeekGames(league, teamKey, week),
+      getThisWeek(teamKey, week, league.sport),
+      getRoster(teamKey),
+    ]);
+    if (!games || !thisWeek) return null;
     const today = easternToday();
+    const lineupOn = async (day: string) => {
+      if (day === today) return current;
+      if (day < today) return getRosterDay(teamKey, day, league.sport);
+      return (await getMatchupLineups(teamKey, thisWeek.opponent.teamKey, day, false))[teamKey];
+    };
     return mapLimit(games.days, 3, async (day) => {
-      const players =
-        day < today ? await getRosterDay(teamKey, day, league.sport).catch(fallbackTo(null)) : current;
+      const players = await lineupOn(day).catch(fallbackTo(null));
       const gameOf = (p: RosterPlayer) => gamesOf(games, p.proTeam).find((g) => games.days[g.day] === day);
       return {
         day,

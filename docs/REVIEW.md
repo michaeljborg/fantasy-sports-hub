@@ -109,7 +109,8 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 ### 2.10 Past lineups have their own page
 - **Decision:** each past day of the week opens at `/sit-start/<date>`. It shows the same schedule, with the players in the slots they had that day. The rest of the tab sits in a layout, so only the schedule changes.
 - **Why:** the Benched panel lists who sat each day, which needs the lineup you really had: slots change daily, so today's roster would name the wrong players. Each past day is one Yahoo call, saved and shared by the panel and the day's page.
-- **Cost:** the first visit makes up to 6 extra Yahoo calls late in the week (3 at a time, in their own `<Suspense>`), then about one a day. Refresh fetches them again. Past injuries aren't known, so a benched player who was hurt is listed too. Only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
+- **Changed:** days to come used today's lineup, so a player benched today was listed on later days they start. They now use that day's lineup, from the reads the advanced prediction saves (2.14).
+- **Cost:** the first visit makes up to 6 extra Yahoo calls (3 at a time, in their own `<Suspense>`), one per day other than today. Days to come are read again hourly. Refresh fetches them again. Past injuries aren't known, so a benched player who was hurt is listed too. Only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
 - **Files:** `src/app/weekly-matchup/[team]/sit-start/`, `src/components/weekly-matchup/sit-start.tsx`
 
 ### 2.11 Live Matchup: "close" and games left are estimates
