@@ -9,7 +9,6 @@ export type TabItem = {
   id: string;
   label: string;
   href: string;
-  badge?: string;
   /** The tab has pages of its own under `href`, and stays active on them. */
   nested?: boolean;
 };
@@ -42,7 +41,6 @@ export function SectionTabsView({ items, current = -1, prefetch }: Props & { cur
       <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item, i) => {
           const active = i === current;
-          const { badge } = item;
           return (
             <li key={item.id} className="shrink-0">
               <Link
@@ -56,16 +54,6 @@ export function SectionTabsView({ items, current = -1, prefetch }: Props & { cur
                 )}
               >
                 {item.label}
-                {badge && (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums",
-                      active ? "bg-(--accent) text-bg" : "bg-surface-muted text-fg-muted",
-                    )}
-                  >
-                    {badge}
-                  </span>
-                )}
                 {active && (
                   <ViewTransition name="section-tab-indicator" share="morph" default="none">
                     <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-(--accent)" />

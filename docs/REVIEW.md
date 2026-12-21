@@ -85,11 +85,11 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily. Where the scoreboard has no stats (points leagues), each week needs a second call; if any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
-### 2.7 Weekly Matchup: one tab at a time, the rest labeled as samples
-- **Decision:** the My Team and Sit / Start tabs use real Yahoo data for basketball, hockey and football. Matchup keeps its mock design, with a "Sample" badge and a notice, until it's built. The mock Waiver Wire and Trade Targets tabs were removed.
-- **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
+### 2.7 Weekly Matchup: built one tab at a time
+- **Decision:** My Team, Schedule (then called Sit / Start) and Matchup were moved from mock to real Yahoo data, for basketball, hockey and football. Tabs still on mock data were labeled "Sample" until the last one was done. The mock Waiver Wire and Trade Targets tabs were removed.
+- **Why:** one tab at a time keeps changes small, and the mock pages were the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
-  - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
+  - The Schedule tab matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
   - Totals instead of per-game averages: the saved Yahoo data has no games played.
   - The waiver pickup and trade target tiles became waiver status and weakest categories, since there's nothing to base suggestions on yet.
 - **Cost:** the score and weekly stats can be up to an hour old; Refresh updates them.
@@ -102,15 +102,49 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 
 ### 2.9 Game schedule from ESPN
 - **Decision:** read who each team plays each day from ESPN's public scoreboard, and save it once per league and week with the Yahoo data. Refreshes daily.
-- **Why:** Sit / Start needs a schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
+- **Why:** The Schedule tab needs a game schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
 - **Cost:** it's undocumented and can change or stop; the page then leaves the schedule out. Team codes differ from Yahoo's in a few places (`ESPN_CODE`), and a wrong one would show as a team without games.
 - **Files:** `src/lib/schedule.ts`, `src/lib/weekly-matchup/lineup.ts`
 
-### 2.10 Past lineups have their own page
-- **Decision:** each past day of the week opens at `/sit-start/<date>`. It shows the same schedule, with the players in the slots they had that day. The rest of the tab sits in a layout, so only the schedule changes.
+### 2.10 Each day's lineup has its own page
+- **Decision:** each day of the week opens at `/sit-start/<date>`, except today, which is the tab itself. It shows the same schedule, with the players in the slots they have that day. The rest of the tab sits in a layout, so only the schedule changes.
 - **Why:** the Benched panel lists who sat each day, which needs the lineup you really had: slots change daily, so today's roster would name the wrong players. Each past day is one Yahoo call, saved and shared by the panel and the day's page.
-- **Cost:** the first visit makes up to 6 extra Yahoo calls late in the week (3 at a time, in their own `<Suspense>`), then about one a day. Refresh fetches them again. Past injuries aren't known, so a benched player who was hurt is listed too. Only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
+- **Changed:** days to come used today's lineup, so a player benched today was listed on later days they start. They now use that day's lineup, from the reads the advanced prediction saves (2.14). Those days can be opened too; before, only past days could.
+- **Cost:** the first visit makes up to 6 extra Yahoo calls (3 at a time, in their own `<Suspense>`), one per day other than today. Days to come are read again hourly. Refresh fetches them again. Past injuries aren't known, so a benched player who was hurt is listed too. Only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
 - **Files:** `src/app/weekly-matchup/[team]/sit-start/`, `src/components/weekly-matchup/sit-start.tsx`
+
+### 2.11 Live Matchup: "close" and games left are estimates
+- **Decision:** the Live Matchup tab compares the two teams from the saved scoreboard. A category is "close" when the gap is within 0.4 × the square root of the average total (at least 1), .015 for percentages, or 5% for averages such as goals against. Games left counts the fullest lineup each remaining day, for both teams. Points leagues show the points and games left only. Until both teams have a value, a category shows 0 for what's missing, sits under Close as "Pending", and isn't added to the score.
+- **Why:** the mock had a fixed margin for each of its nine basketball categories. Leagues choose their own categories, so one rule has to work for all of them; it gives about the same margins as the mock did.
+- **Cost:** "close" ignores the games left and the day of the week, so gaps early in the week look more settled than they are. Percentages are recognized by how Yahoo writes them. Today's games count even after they're played, since the saved schedule has no results. The opponent's roster is one more Yahoo call.
+- **Files:** `src/lib/weekly-matchup/matchup.ts`, `lineup.ts`, `src/components/weekly-matchup/matchup-view.tsx`
+
+### 2.12 Matchup Preview is its own tab
+- **Decision:** the season comparison has its own tab before Live Matchup, which only covers this week. Both teams share one spider chart instead of having one each.
+- **Why:** the two answer different questions, and a tab has its own URL and loads only what it needs. Strengths are easier to compare on the same axes. It reads the weekly opponent and the league totals My Team already saves, so it adds no Yahoo call for anyone who has opened My Team.
+- **Averages** are per week, not per game: Yahoo's saved totals have no games played. Totals are divided by the weeks so far, counting part of the current one, so category ranks and the chart stay the same.
+- **Cost:** season totals include players a team has since dropped, and count players who are hurt now. A week that runs longer than usual still counts as one.
+- **Files:** `src/app/weekly-matchup/[team]/matchup-preview/`, `src/components/weekly-matchup/matchup-preview.tsx`, `src/components/dashboard/radar-chart.tsx`
+
+### 2.13 Matchup Analysis: a basic prediction from season averages
+- **Rules:** [MATCHUP-RULES.md](MATCHUP-RULES.md)
+- **Decision:** each category goes to the team with the better weekly average. Categories within the "close" margin (2.11) are toss-ups; losing or winning all of them gives the worst and best case. The tab is hidden in leagues without categories, like the league Stats tab in football.
+- **Why:** it's easy to explain, and it uses the same saved reads as the Preview, so it adds no Yahoo calls.
+- **Cost:** it ignores injuries, roster moves, this week's schedule and the score so far. Real weeks vary more than the margin allows for, so the actual score can fall outside the worst and best case. Hiding the tab needs the league, so the tab bar now waits for the same read as the header on the first visit.
+- **Files:** `src/lib/weekly-matchup/prediction.ts`, `src/components/weekly-matchup/matchup-analysis.tsx`
+
+### 2.14 Advanced prediction: averages from Yahoo, algorithm in its own file
+- **Decision:** the algorithm (`advanced-prediction.ts`) has no Yahoo or UI code; `player-averages.ts` turns Yahoo's stats into its input. Rules, decisions and limits: [ADVANCED-PREDICTION.md](ADVANCED-PREDICTION.md).
+- **Why:** the algorithm will change more than the rest. Yahoo has per-game averages (`type=average_season`, checked against a real response), so games played aren't needed.
+- **Changed:** it first used today's lineup for the whole week, which dropped every game of players benched today. It now reads each day's lineup.
+- **Cost:** 9 Yahoo calls on a first visit: one per day for both lineups (3 at a time, in their own `<Suspense>`), and 2 for averages. After that, today and the days to come are read again hourly. Lineups are saved per user until it's confirmed that everyone sees the same ones for future days. Basketball only: hockey's goalie averages can't be added up.
+- **Files:** `src/lib/weekly-matchup/advanced-prediction.ts`, `player-averages.ts`, `src/components/weekly-matchup/advanced-prediction.tsx`
+
+### 2.15 Recommendations judge a swap by the matchup
+- **Decision:** a benched player is recommended when starting them raises the categories you'd win on average this week, not when their averages are better overall. Rules, decisions and limits: [RECOMMENDATIONS.md](RECOMMENDATIONS.md).
+- **Why:** in a category league a player's worth depends on what's close. Points don't help if you already win points by 100. It reuses the advanced prediction, so the two can't disagree.
+- **Cost:** no extra Yahoo calls. The spread and the smallest gain worth showing are judgment calls, not fitted to past results.
+- **Files:** `src/lib/weekly-matchup/recommendations.ts`, `src/components/weekly-matchup/recommendations.tsx`
 
 ---
 
@@ -141,7 +175,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 - **Why:** bumping `VERSION` after a parser fix makes every old snapshot stale at once. Showing an old copy beats showing an error page.
 
 ### 3.5 Refresh button and "Yahoo data from" line
-- **Decision:** each tab and league page shows when its data was fetched. Refresh deletes the saved data for the team and its league (or just the league, on a league page), plus your team list, then re-renders the page. Shared copies under 5 minutes old are kept.
+- **Decision:** each tab and league page shows when its data was fetched. Refresh deletes the saved data for the team, this week's opponent and their league (or just the league, on a league page), plus your team list, then re-renders the page. Shared copies under 5 minutes old are kept.
 - **Why:** an escape hatch for mid-week changes, such as a trade.
 
 ### 3.6 One database query per page
@@ -170,14 +204,14 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 ### 4.2 Placeholders the same size as the real content
 - **Decision:**
   - The header skeleton matches the real header row heights.
-  - The tab bar renders straight away, since it only needs the URL.
+  - The tab bar renders straight away, since it only needs the URL (except in Weekly Matchup and leagues, which hide a tab in some leagues; a placeholder shows until then).
   - The home-page skeleton matches the team-card grid.
 - **Why:** so nothing moves when real content replaces a placeholder.
 
 ### 4.3 Short fade-in, no slide on My Teams tabs
 - **Decision:** tab content fades in over 0.2s, which reduced-motion settings disable. The sideways slide was removed from My Teams tab pages.
 - **Why:** the slide could replay when streamed content arrived. Note the diagnosis: the visible left-right movement turned out to be the scrollbar (4.4). Removing the slide didn't fix that.
-- **Cost:** My Teams tabs don't slide; Weekly Matchup's sample tabs still do.
+- **Cost:** My Teams and Weekly Matchup tabs don't slide.
 
 ### 4.4 `scrollbar-gutter: stable`
 - **Decision:** the scrollbar's space is always reserved, in `src/app/globals.css`.
@@ -230,3 +264,4 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 2. Don't cache error results in the private loaders (D4).
 3. Add tests (D12).
 4. Optionally add an `.env.example` template. For now the README lists the variables directly.
+5. Improve the advanced prediction: see "Later, maybe" in [ADVANCED-PREDICTION.md](ADVANCED-PREDICTION.md).

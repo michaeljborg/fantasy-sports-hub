@@ -10,6 +10,10 @@ import type { CategoryStat, LeagueInfo, SeasonStats } from "@/lib/yahoo/team";
 
 type Ranked = CategoryStat & { rank: number };
 
+/** The categories the team has a league rank in. */
+export const rankedCategories = (season: SeasonStats | null) =>
+  (season?.categories ?? []).filter((c): c is Ranked => c.rank !== undefined);
+
 /**
  * Where the team ranks in the league: points for and against in points
  * leagues, and every scoring category where Yahoo has season totals (not in
@@ -25,7 +29,7 @@ export function SeasonProfile({
   teamKey: string;
 }) {
   const points = pointsLines(league, teamKey);
-  const categories = (season?.categories ?? []).filter((c): c is Ranked => c.rank !== undefined);
+  const categories = rankedCategories(season);
   if (!points.length && !categories.length) return null;
 
   return (
@@ -50,23 +54,37 @@ export function SeasonProfile({
   );
 }
 
-/** Spider chart: 1st place on the outer edge, last place at the center. */
-function RankChart({ categories }: { categories: Ranked[] }) {
+/**
+ * Spider chart: 1st place on the outer edge, last place at the center. With an
+ * `opponent` (ranks by category ID), both teams share the chart.
+ */
+export function RankChart({
+  categories,
+  opponent,
+}: {
+  categories: Ranked[];
+  opponent?: { name: string; ranks: Map<string, number> };
+}) {
   const { of } = categories[0];
   const strength = (rank: number) => (of > 1 ? (of - rank) / (of - 1) : 1);
   const third = of / 3;
-  const axes = categories.map(({ category, rank }) => ({
-    key: category.id,
-    label: category.label,
-    value: strength(rank),
-    figure: ordinal(rank),
-    detail: `${category.name}: ${ordinal(rank)} of ${of}`,
-  }));
+  const axes = categories.map(({ category, rank }) => {
+    const theirs = opponent?.ranks.get(category.id);
+    const versus = opponent && theirs !== undefined ? `, ${opponent.name} ${ordinal(theirs)}` : "";
+    return {
+      key: category.id,
+      label: category.label,
+      value: strength(rank),
+      other: theirs === undefined ? undefined : strength(theirs),
+      figure: ordinal(rank),
+      detail: `${category.name}: ${versus ? "you " : ""}${ordinal(rank)}${versus} of ${of}`,
+    };
+  });
   return (
     <RadarChart
       axes={axes}
       rings={[strength(third + 0.5), strength(of - third + 0.5)]}
-      label={`Season category ranks: ${axes.map((a) => `${a.label} ${a.figure}`).join(", ")}`}
+      label={`Season category ranks: ${axes.map((a) => a.detail).join("; ")}`}
     />
   );
 }

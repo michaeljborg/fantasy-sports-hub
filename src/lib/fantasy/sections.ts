@@ -1,10 +1,12 @@
 export const WEEKLY_MATCHUP_BASE = "/weekly-matchup";
 
-/** Dashboard tabs, in display order. Tab order drives slide direction. `sample` tabs still show mock data. */
+/** Dashboard tabs, in display order. Tab order drives slide direction. */
 export const sections = [
-  { id: "team", label: "My Team", path: "", sample: false },
-  { id: "matchup", label: "Matchup", path: "/matchup", sample: true },
-  { id: "sit-start", label: "Sit / Start", path: "/sit-start", sample: false },
+  { id: "team", label: "My Team", path: "" },
+  { id: "matchup-preview", label: "Matchup Preview", path: "/matchup-preview" },
+  { id: "matchup-analysis", label: "Matchup Analysis", path: "/matchup-analysis" },
+  { id: "matchup", label: "Live Matchup", path: "/matchup" },
+  { id: "sit-start", label: "Schedule", path: "/sit-start" },
 ] as const;
 
 export type SectionId = (typeof sections)[number]["id"];

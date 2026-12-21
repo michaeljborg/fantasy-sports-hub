@@ -402,7 +402,7 @@ const playersOf = (collection: unknown) =>
   list(collection, "player").map(fields).map(parsePlayer).filter((p) => p.playerKey);
 
 /** The player's stats are for another period than the one asked for, so they'd be mislabeled. */
-function isOtherPeriod(player: Obj, period: "season" | "week") {
+function isOtherPeriod(player: Obj, period: "season" | "week" | "average_season") {
   const coverage = str(child(player.player_stats, "coverage_type"));
   return coverage !== undefined && coverage !== period;
 }
@@ -426,16 +426,36 @@ async function fetchRoster(teamKey: string): Promise<RosterPlayer[]> {
     .filter((p) => p.playerKey);
 }
 
+/** A team's players in their slots on `day`. Fails if Yahoo sent another day's lineup. */
+function parseLineup(team: Obj, day: string): RosterPlayer[] {
+  const players = list(child(team.roster, "players"), "player").map(fields);
+  const isOtherDay = (p: Obj) => (str(child(p.selected_position, "date")) ?? day) !== day;
+  if (players.some(isOtherDay)) throw new Error(`Yahoo didn't send the lineup for ${day}`);
+  return players.map(parsePlayer).filter((p) => p.playerKey);
+}
+
+/** Several teams' lineups on one day, by team key: as played, or as set so far for days to come. */
+async function fetchLineups(teamKeys: string[], day: string): Promise<Record<string, RosterPlayer[]>> {
+  const content = await yahooGet(`/teams;team_keys=${teamKeys.join(",")}/roster;date=${day}`);
+  const teams = list(content.teams, "team").map(fields);
+  return Object.fromEntries(
+    teamKeys.map((key) => {
+      const team = teams.find((t) => str(t.team_key) === key);
+      // Without this, a missing team would look like one with an empty roster.
+      if (!team) throw new Error(`Yahoo didn't send a lineup for ${day}`);
+      const players = parseLineup(team, day);
+      // Without a slot, a benched player would count as a starter.
+      if (players.some((p) => !p.slot)) throw new Error(`Yahoo didn't send the lineup slots for ${day}`);
+      return [key, players];
+    }),
+  );
+}
+
 /** The lineup on one day ("YYYY-MM-DD"), without stats. */
 async function fetchRosterDay(teamKey: string, day: string): Promise<RosterPlayer[]> {
   const content = await yahooGet(`/team/${teamKey}/roster;date=${day}`);
-  const players = list(child(fields(content.team).roster, "players"), "player").map(fields);
-  const isOtherDay = (p: Obj) => (str(child(p.selected_position, "date")) ?? day) !== day;
-  if (players.some(isOtherDay)) throw new Error(`Yahoo didn't send the lineup for ${day}`);
   return (
-    players
-      .map(parsePlayer)
-      .filter((p) => p.playerKey)
+    parseLineup(fields(content.team), day)
       // Injuries are as of now, not that day.
       .map((p) => ({ ...p, status: undefined, statusFull: undefined, injuryNote: undefined }))
   );
@@ -459,6 +479,19 @@ async function fetchRosterWeek(teamKey: string, week: number): Promise<Record<st
   return Object.fromEntries(
     players.map(parsePlayer).map(({ playerKey, stats, points }) => [playerKey, { stats, points }]),
   );
+}
+
+/**
+ * Per-game averages this season for everyone on the roster, by player key and
+ * stat ID. Includes display-only stats: basketball's makes and attempts, e.g.
+ * "4.1/10.0".
+ */
+async function fetchRosterAverages(teamKey: string): Promise<Record<string, Record<string, string>>> {
+  const content = await yahooGet(`/team/${teamKey}/roster/players/stats;type=average_season`);
+  const players = list(child(fields(content.team).roster, "players"), "player").map(fields);
+  // Season totals here would look plausible and give absurd predictions.
+  if (players.some((p) => isOtherPeriod(p, "average_season"))) throw new Error("Yahoo didn't send per-game averages");
+  return Object.fromEntries(players.map(parsePlayer).map(({ playerKey, stats }) => [playerKey, stats]));
 }
 
 // ---------------------------------------------------------------------------
@@ -613,6 +646,10 @@ async function fetchPending(teamKey: string, leagueKey: string): Promise<Transac
 
 /** Points leagues have points for in the standings; category leagues never do. */
 export const scoresPoints = (league: LeagueInfo) => league.standings.some((r) => r.pointsFor !== undefined);
+
+/** Head-to-head categories, in a sport where Yahoo has season totals for them. */
+export const isCategoryLeague = (league: LeagueInfo) =>
+  isHeadToHead(league) && !isPointsLeague(league) && !scoresPoints(league) && hasStats(league.sport);
 
 /** `final`: Yahoo has the week's results as final. */
 export type Scoreboard = WeekScores & { final: boolean };
@@ -803,11 +840,34 @@ export const getRosterDay = cache((teamKey: string, day: string, sport?: SportId
   ),
 );
 
+/**
+ * Your lineup and your opponent's on one day of this week, in one call. Hourly
+ * until the day is over, then weekly. Saved per user: it's not confirmed that
+ * Yahoo shows every league member the same lineups for days to come.
+ */
+export const getMatchupLineups = cache((teamKey: string, opponentKey: string, day: string, past: boolean) =>
+  leagueRead(
+    {
+      // Separate kinds, so a lineup saved before the day was over isn't kept as the final one.
+      kind: past ? "matchup-lineups-past" : "matchup-lineups",
+      key: `${teamKey}:d${day}`,
+      tier: past ? "weekly" : "hourly",
+      sport: "basketball",
+    },
+    () => fetchLineups([teamKey, opponentKey], day),
+  ),
+);
+
 /** The roster's stats so far this week. Hourly, keyed by week. */
 export const getRosterWeek = cache((teamKey: string, week: number) =>
   sharedRead({ kind: "roster-week", key: `${teamKey}:w${week}`, tier: "hourly" }, () =>
     fetchRosterWeek(teamKey, week),
   ),
+);
+
+/** Everyone's per-game averages. Hourly, like the roster, so players just added have theirs. */
+export const getRosterAverages = cache((teamKey: string) =>
+  sharedRead({ kind: "roster-averages", key: teamKey, tier: "hourly" }, () => fetchRosterAverages(teamKey)),
 );
 
 /**

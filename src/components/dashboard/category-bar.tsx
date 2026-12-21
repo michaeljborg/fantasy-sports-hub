@@ -1,5 +1,5 @@
-import type { CategoryResult } from "@/lib/fantasy/analysis";
 import { cn } from "@/lib/navigation";
+import type { Closeness } from "@/lib/weekly-matchup/matchup";
 import { outcomeStyles } from "./outcome";
 
 /**
@@ -7,12 +7,15 @@ import { outcomeStyles } from "./outcome";
  * The center tick marks an even split.
  */
 export function CategoryBar({
-  result,
+  outcome,
+  share,
   animate = false,
   delay = 0,
   className,
 }: {
-  result: CategoryResult;
+  outcome: Closeness;
+  /** 0 to 1 */
+  share: number;
   animate?: boolean;
   delay?: number;
   className?: string;
@@ -22,10 +25,10 @@ export function CategoryBar({
       <div
         className={cn(
           "absolute inset-y-0 left-0 origin-left rounded-full",
-          outcomeStyles[result.outcome].fill,
+          outcomeStyles[outcome].fill,
           animate && "motion-safe:animate-fill",
         )}
-        style={{ width: `${result.share * 100}%`, animationDelay: `${delay}ms` }}
+        style={{ width: `${share * 100}%`, animationDelay: `${delay}ms` }}
       />
       <div aria-hidden="true" className="absolute -inset-y-1 left-1/2 w-px bg-fg/35" />
     </div>

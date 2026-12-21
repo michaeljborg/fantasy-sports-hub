@@ -8,7 +8,7 @@ import { groupOf } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { gamesOf, type Game, type WeekGames } from "@/lib/schedule";
 import { canStart, lineupDays, startersToCheck, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
-import type { BenchedDay, PastLineupData, SitStartData } from "@/lib/weekly-matchup/loaders";
+import type { BenchedDay, OtherDayData, SitStartData } from "@/lib/weekly-matchup/loaders";
 import type { RosterPlayer } from "@/lib/yahoo/team";
 import { DayLink } from "./day-link";
 import { PlayerCell } from "./roster";
@@ -20,7 +20,7 @@ export const hasSchedule = (data: SitStartData): data is ScheduleData =>
   !!data.games && data.players.length > 0 && (data.league.sport === "football" || data.league.rosterSlots.length > 0);
 
 /**
- * The Sit / Start tab around the schedule (`children`). Basketball and hockey set
+ * The Schedule tab around the game grid (`children`). Basketball and hockey set
  * a lineup a day, so they get the week's days and who's `benched` on each;
  * football sets one a week, so it gets the starters to replace.
  */
@@ -47,13 +47,10 @@ export function SitStartFrame({
   );
 }
 
-/**
- * Where a day opens: past days the lineup you had, today the current one. Days to
- * come have nothing to look back at yet.
- */
+/** Where a day opens. Today is the tab itself. */
 function dayHref(slug: string, day: string, today: string) {
   const week = sectionHref(slug, "sit-start");
-  return day < today ? `${week}/${day}` : day === today ? week : undefined;
+  return day === today ? week : `${week}/${day}`;
 }
 
 /** The schedule with your current lineup, or why there isn't one. */
@@ -78,15 +75,15 @@ export function CurrentSchedule({ data, slug }: { data: SitStartData; slug: stri
   return <Empty title="Couldn't load the game schedule">Try again in a few minutes.</Empty>;
 }
 
-/** The schedule with the lineup you had on a past day. */
-export function PastSchedule({
+/** The schedule with your lineup on another day: the one you had, or the one set so far. */
+export function OtherDaySchedule({
   data: { players, games, day, today },
   slug,
 }: {
-  data: PastLineupData;
+  data: OtherDayData;
   slug: string;
 }) {
-  if (!players.length) return <Empty title="No players that day">Your roster was empty on {dayText(day)}.</Empty>;
+  if (!players.length) return <Empty title="No players that day">There&apos;s nobody on your roster on {dayText(day)}.</Empty>;
   return (
     <GameGrid
       players={players}
@@ -149,7 +146,7 @@ export function BenchedPanel({ days }: { days: BenchedDay[] }) {
 
 /**
  * The week at a glance: players with a game vs. starting slots, per day. Past
- * days are counted with today's roster, and link to the lineup you had.
+ * days are counted with today's roster. Each day links to its own lineup.
  */
 function WeekStrip({ league, players, games, today, slug }: ScheduleData & { slug: string }) {
   const slots = startingSlots(league.rosterSlots).length;
@@ -170,7 +167,7 @@ function WeekStrip({ league, players, games, today, slug }: ScheduleData & { slu
                 <div
                   className={cn(
                     "space-y-1 py-2 transition-colors group-data-open:bg-fg/10",
-                    href && "group-hover:not-group-data-open:bg-surface-muted",
+                    "group-hover:not-group-data-open:bg-surface-muted",
                   )}
                 >
                   <p className={cn("text-xs", d.day === today ? "font-semibold" : "font-medium text-fg-muted")}>
