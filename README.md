@@ -44,6 +44,7 @@ Matchup Analysis (category leagues only, after the first full week):
 - **Basic prediction:** the score if each category goes to the team with the better weekly average this season.
 - **Worst and best case:** the score if you lose, or win, every toss-up. A toss-up is a category where the averages are "close", by the same rule as the Live Matchup tab. The rules are in [MATCHUP-RULES.md](docs/MATCHUP-RULES.md).
 - **Advanced prediction** (basketball): each player's per-game averages × the games they start this week, added up for both teams, with every player's totals. It uses the lineup set for each day, so games on the bench don't count. It covers the full week and ignores actual results. How it works: [ADVANCED-PREDICTION.md](docs/ADVANCED-PREDICTION.md).
+- **Recommendations** (basketball): benched players to start from today on, who to sit for them, and what each swap does to your projected week. How it decides: [RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md).
 
 Live Matchup:
 - **Score:** categories won, lost and tied so far this week, or points in points leagues, with each team's record.

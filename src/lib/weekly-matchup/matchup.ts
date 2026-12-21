@@ -64,7 +64,7 @@ const decimalsOf = (value: string) => value.split(".")[1]?.length ?? 0;
  * how the values are written. Bigger totals swing by more, but not in proportion,
  * so counts use the square root: about 10 for 600 points, 2 for 25 blocks.
  */
-function closeMargin(size: number, decimals: number) {
+export function closeMargin(size: number, decimals: number) {
   if (!decimals) return Math.max(1, 0.4 * Math.sqrt(size));
   // Percentages (.475), then averages (2.51 goals against).
   return size <= 1 ? 0.015 : size * 0.05;

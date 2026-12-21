@@ -140,6 +140,12 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** 9 Yahoo calls on a first visit: one per day for both lineups (3 at a time, in their own `<Suspense>`), and 2 for averages. After that, today and the days to come are read again hourly. Lineups are saved per user until it's confirmed that everyone sees the same ones for future days. Basketball only: hockey's goalie averages can't be added up.
 - **Files:** `src/lib/weekly-matchup/advanced-prediction.ts`, `player-averages.ts`, `src/components/weekly-matchup/advanced-prediction.tsx`
 
+### 2.15 Recommendations judge a swap by the matchup
+- **Decision:** a benched player is recommended when starting them raises the categories you'd win on average this week, not when their averages are better overall. Rules, decisions and limits: [RECOMMENDATIONS.md](RECOMMENDATIONS.md).
+- **Why:** in a category league a player's worth depends on what's close. Points don't help if you already win points by 100. It reuses the advanced prediction, so the two can't disagree.
+- **Cost:** no extra Yahoo calls. The spread and the smallest gain worth showing are judgment calls, not fitted to past results.
+- **Files:** `src/lib/weekly-matchup/recommendations.ts`, `src/components/weekly-matchup/recommendations.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)

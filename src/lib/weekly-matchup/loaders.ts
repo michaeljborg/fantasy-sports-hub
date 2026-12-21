@@ -28,9 +28,10 @@ import {
   type RosterPlayer,
 } from "@/lib/yahoo/team";
 import { compareProjections, countGames, projectTeam } from "./advanced-prediction";
-import { benchedOn, gamesLeft } from "./lineup";
+import { benchedOn, gamesLeft, startingSlots } from "./lineup";
 import { matchupOf, weeksPlayed } from "./matchup";
 import { averagesOf, projectable } from "./player-averages";
+import { recommend } from "./recommendations";
 
 /** The team in the URL, all your teams (for the switcher) and the week's dates. */
 export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
@@ -117,7 +118,8 @@ export async function loadMatchupPreview(teamKey: string, leagueKey: string) {
 }
 
 /**
- * The advanced prediction on Matchup Analysis (docs/ADVANCED-PREDICTION.md).
+ * The advanced prediction on Matchup Analysis (docs/ADVANCED-PREDICTION.md), and
+ * the sit / start recommendations worked out from it (docs/RECOMMENDATIONS.md).
  * Null outside basketball category leagues, or without an opponent this week.
  * One Yahoo call per day of the week for both lineups, and one per team for the
  * averages: 9 on a first visit, then only today and the days to come each hour.
@@ -146,21 +148,25 @@ export async function loadAdvancedPrediction(teamKey: string, leagueKey: string)
       getRosterAverages(teamKey),
       getRosterAverages(opponentKey),
     ]);
-    const project = (key: string, averages: typeof myAverages) =>
-      projectTeam(
-        countGames(
-          lineups.map(({ day, past, teams }) => ({ day, past, players: teams[key] })),
-          games,
-        ).map((p) => ({ ...p, perGame: averagesOf(averages[p.player.playerKey], categories) })),
-        categories,
-      );
-    const mine = project(teamKey, myAverages);
-    const theirs = project(opponentKey, theirAverages);
+    const lineupsOf = (key: string) => lineups.map(({ day, past, teams }) => ({ day, past, players: teams[key] }));
+    const rosterOf = (key: string, averages: typeof myAverages) =>
+      countGames(lineupsOf(key), games).map((p) => ({
+        ...p,
+        perGame: averagesOf(averages[p.player.playerKey], categories),
+      }));
+    const roster = rosterOf(teamKey, myAverages);
+    const mine = projectTeam(roster, categories);
+    const theirs = projectTeam(rosterOf(opponentKey, theirAverages), categories);
+    const slots = startingSlots(league.rosterSlots);
     return {
       categories,
       mine,
       theirs,
       calls: compareProjections(categories, mine, theirs),
+      /** Null without the league's slots: there's no telling who fits */
+      recommendations: slots.length
+        ? recommend({ lineups: lineupsOf(teamKey), week: games, roster, theirs, categories, slots })
+        : null,
     };
   });
 }

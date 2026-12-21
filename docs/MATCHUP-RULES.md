@@ -71,7 +71,7 @@ The Live Matchup tab uses the same margins on this week's actual numbers instead
 
 ## Changing them
 
-- **Margins:** `closeMargin()` in `src/lib/weekly-matchup/matchup.ts`. Both tabs use it.
+- **Margins:** `closeMargin()` in `src/lib/weekly-matchup/matchup.ts`. Both tabs use it, and so do the [recommendations](RECOMMENDATIONS.md).
 - **Predictions and the three scores:** `src/lib/weekly-matchup/prediction.ts`.
 
 Update this page when you change either.

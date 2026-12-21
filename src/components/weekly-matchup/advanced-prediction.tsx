@@ -5,6 +5,7 @@ import type { Shots, TeamProjection } from "@/lib/weekly-matchup/advanced-predic
 import { loadAdvancedPrediction } from "@/lib/weekly-matchup/loaders";
 import type { StatCategory } from "@/lib/yahoo/team";
 import { Prediction } from "./prediction";
+import { RecommendationsPanel } from "./recommendations";
 import { PlayerCell } from "./roster";
 import { ViewPanel } from "./view-panel";
 
@@ -17,7 +18,7 @@ export async function AdvancedPrediction({ teamKey, leagueKey }: { teamKey: stri
   if (result.status !== "ok") return null;
   if (!result.data) return <Empty title="Advanced prediction">Only available for basketball.</Empty>;
 
-  const { categories, mine, theirs, calls } = result.data;
+  const { categories, mine, theirs, calls, recommendations } = result.data;
   if (!calls.length) {
     return <Empty title="Advanced prediction">Neither lineup can be projected yet. Both teams need players with stats who start a game this week.</Empty>;
   }
@@ -32,6 +33,7 @@ export async function AdvancedPrediction({ teamKey, leagueKey }: { teamKey: stri
           theirs: totalText(c.theirs, c.isPercentage),
         }))}
       />
+      {recommendations && <RecommendationsPanel now={calls} recommendations={recommendations} />}
       <ViewPanel
         title="Projected totals"
         switchLabel="Team"
