@@ -12,7 +12,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 |---|---|
 | My Teams | Built, real Yahoo data |
 | My Leagues | Built, real Yahoo data |
-| Weekly Matchup | My Team tab: real Yahoo data. Other tabs: sample data |
+| Weekly Matchup | Built, real Yahoo data |
 | Draft Prep | Built, mock data |
 | Hall of Fame | Placeholder |
 
@@ -29,18 +29,21 @@ Built with Next.js 16, React 19 and Tailwind CSS 4. Design decisions and known t
 
 Each team opens a profile (`/my-leagues/<league>/teams/<number>`) with the same four tabs as My Teams, with public information only: pending claims and trade offers are never requested for other teams. Your own team opens in My Teams. You can switch between your leagues, and between teams while on a profile.
 
-**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. **My Team** and **Sit / Start** are connected to Yahoo so far.
+**Weekly Matchup** (`/weekly-matchup/<team>`) switches between your own teams in all three sports. It has three tabs.
 
 My Team:
 - **Tiles:** this week's score, Sit / Start, waivers, and your weakest categories (football: your rank in points scored). Each opens the page with the details.
 - **Roster:** players by slot. Category leagues switch between this week's and season totals; points leagues show both side by side.
 - **Season profile:** your league rank and the league average per category, plus points for and against in points leagues. Yahoo has no team category totals for football, so it only shows points.
 
+Matchup:
+- **Score:** categories won, lost and tied so far this week, or points in points leagues, with each team's record.
+- **Categories** (category leagues): grouped into Winning, Close and Losing, with both teams' numbers. "Close" is a rule of thumb based on the size of the gap, not a projection. **Flip watch** lists what it takes to swing the close ones.
+- **Games left:** games each lineup can still use this week, today's included. It counts only players who fit in the starting slots and aren't ruled out; football counts current starters.
+
 Sit / Start:
 - **Basketball and hockey:** each day of the week, with how many players have a game, how many won't fit in your lineup (marked with a red dot) and how many slots stay open. It uses your league's lineup slots and each player's eligible positions; players who are ruled out or in an injured slot don't count. Below it, a schedule of who each player faces, and the players benched each day who had a game (past days use that day's lineup, the rest your current one). Pick a past day, in the week strip or the schedule's heading, to see the schedule with the lineup you had (`/sit-start/<date>`).
 - **Football** sets one lineup a week, so it lists starters who are hurt or on bye and haven't played yet, with the bench players who can fill each slot.
-
-The Matchup tab shows a made-up basketball team and is labeled **Sample**.
 
 ## Setup
 
@@ -150,7 +153,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
-  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Matchup uses the same reads plus one: the opponent's roster. Refresh doesn't clear that one, so it can be up to an hour old.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
@@ -167,16 +170,17 @@ src/
     api/yahoo/raw/       Dev-only raw Yahoo JSON viewer
     my-teams/            My Teams pages and the Refresh action
     my-leagues/          League pages and team profiles
-    weekly-matchup/      My Team tab; (sample)/ holds the tabs still on mock data
+    weekly-matchup/      My Team, Matchup and Sit / Start tabs
   components/            Shared UI (my-teams/, my-leagues/ and weekly-matchup/ for those apps)
   lib/
     access.ts            Invite codes and the access cookie
     apps.ts              Apps shown on the home page
     my-teams/            My Teams loaders, URLs, tabs, formatting
     my-leagues/          My Leagues loaders, URLs and power rankings
-    weekly-matchup/      Weekly Matchup loaders and scoring (My Team tab)
+    weekly-matchup/      Weekly Matchup loaders, scoring and lineups
     yahoo/               Yahoo auth, API client, parsing, saved snapshots
-    fantasy/, draft/     Weekly Matchup's sample tabs and Draft Prep (mock data)
+    fantasy/             Weekly Matchup tabs and URLs, sport IDs
+    draft/               Draft Prep (mock data)
     schedule.ts          Pro game schedule (ESPN)
     db.ts                Neon Postgres client
     next-errors.ts       Rethrows Next's internal errors inside catch blocks

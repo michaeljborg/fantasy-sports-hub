@@ -3,7 +3,7 @@ import { PlayerStatus } from "@/components/my-teams/roster-list";
 import { pointsLines } from "@/components/my-teams/season-stats";
 import { ordinal } from "@/lib/fantasy/format";
 import { sectionHref as matchupHref } from "@/lib/fantasy/sections";
-import { leagueHref, profileHref } from "@/lib/my-leagues/sections";
+import { leagueHref } from "@/lib/my-leagues/sections";
 import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
 import { sectionHref } from "@/lib/my-teams/sections";
 import { cn } from "@/lib/navigation";
@@ -41,7 +41,7 @@ export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKe
   const { league, matchup, details, season } = data;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <MatchupTile league={league} matchup={matchup} />
+      <MatchupTile league={league} matchup={matchup} href={matchupHref(slug, "matchup")} />
       <SitStartTile data={data} href={matchupHref(slug, "sit-start")} />
       <WaiversTile league={league} details={details} href={sectionHref(slug, "activity")} />
       <SeasonTile league={league} season={season} teamKey={teamKey} />
@@ -49,7 +49,15 @@ export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKe
   );
 }
 
-function MatchupTile({ league, matchup }: { league: LeagueInfo; matchup: MyTeamData["matchup"] }) {
+function MatchupTile({
+  league,
+  matchup,
+  href,
+}: {
+  league: LeagueInfo;
+  matchup: MyTeamData["matchup"];
+  href: string;
+}) {
   if (!matchup) {
     return (
       <SummaryTile title="Matchup" href={leagueHref(league.leagueKey)}>
@@ -68,7 +76,7 @@ function MatchupTile({ league, matchup }: { league: LeagueInfo; matchup: MyTeamD
   const { mine, theirs } = matchup;
   const opponent = league.standings.find((r) => r.teamKey === theirs.teamKey)?.name ?? "your opponent";
   return (
-    <SummaryTile title="Matchup" href={profileHref(theirs.teamKey)}>
+    <SummaryTile title="Matchup" href={href}>
       {scoresPoints(league) ? (
         <PointsScore mine={mine.points ?? 0} theirs={theirs.points ?? 0} opponent={opponent} />
       ) : (

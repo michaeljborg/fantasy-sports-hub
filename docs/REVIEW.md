@@ -85,9 +85,9 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Win-loss covers final regular-season weeks only, so it lags during the week while totals refresh daily. Where the scoreboard has no stats (points leagues), each week needs a second call; if any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
-### 2.7 Weekly Matchup: one tab at a time, the rest labeled as samples
-- **Decision:** the My Team and Sit / Start tabs use real Yahoo data for basketball, hockey and football. Matchup keeps its mock design, with a "Sample" badge and a notice, until it's built. The mock Waiver Wire and Trade Targets tabs were removed.
-- **Why:** one tab at a time keeps changes small, and the mock pages are the reference for the next ones. The labels stop made-up numbers being read as your team's.
+### 2.7 Weekly Matchup: built one tab at a time
+- **Decision:** My Team, Sit / Start and then Matchup were moved from mock to real Yahoo data, for basketball, hockey and football. Tabs still on mock data were labeled "Sample" until the last one was done. The mock Waiver Wire and Trade Targets tabs were removed.
+- **Why:** one tab at a time keeps changes small, and the mock pages were the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
   - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
   - Totals instead of per-game averages: the saved Yahoo data has no games played.
@@ -111,6 +111,12 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Why:** the Benched panel lists who sat each day, which needs the lineup you really had: slots change daily, so today's roster would name the wrong players. Each past day is one Yahoo call, saved and shared by the panel and the day's page.
 - **Cost:** the first visit makes up to 6 extra Yahoo calls late in the week (3 at a time, in their own `<Suspense>`), then about one a day. Refresh fetches them again. Past injuries aren't known, so a benched player who was hurt is listed too. Only days of the current week can be opened. The strip counts past days with today's roster, so its numbers can differ from the lineup you had.
 - **Files:** `src/app/weekly-matchup/[team]/sit-start/`, `src/components/weekly-matchup/sit-start.tsx`
+
+### 2.11 Matchup: "close" and games left are estimates
+- **Decision:** the Matchup tab compares the two teams from the saved scoreboard. A category is "close" when the gap is within 0.4 × the square root of the average total (at least 1), .015 for percentages, or 5% for averages such as goals against. Games left counts the fullest lineup each remaining day, for both teams. Points leagues show the points and games left only. Until both teams have a value, a category shows 0 for what's missing, sits under Close as "Pending", and isn't added to the score.
+- **Why:** the mock had a fixed margin for each of its nine basketball categories. Leagues choose their own categories, so one rule has to work for all of them; it gives about the same margins as the mock did.
+- **Cost:** "close" ignores the games left and the day of the week, so gaps early in the week look more settled than they are. Percentages are recognized by how Yahoo writes them. Today's games count even after they're played, since the saved schedule has no results. The opponent's roster is one more Yahoo call, and Refresh doesn't clear it (at most an hour old).
+- **Files:** `src/lib/weekly-matchup/matchup.ts`, `lineup.ts`, `src/components/weekly-matchup/matchup-view.tsx`
 
 ---
 
@@ -177,7 +183,7 @@ The cutoff is worked out with `Intl` (no time-zone library) and was tested acros
 ### 4.3 Short fade-in, no slide on My Teams tabs
 - **Decision:** tab content fades in over 0.2s, which reduced-motion settings disable. The sideways slide was removed from My Teams tab pages.
 - **Why:** the slide could replay when streamed content arrived. Note the diagnosis: the visible left-right movement turned out to be the scrollbar (4.4). Removing the slide didn't fix that.
-- **Cost:** My Teams tabs don't slide; Weekly Matchup's sample tabs still do.
+- **Cost:** My Teams and Weekly Matchup tabs don't slide.
 
 ### 4.4 `scrollbar-gutter: stable`
 - **Decision:** the scrollbar's space is always reserved, in `src/app/globals.css`.

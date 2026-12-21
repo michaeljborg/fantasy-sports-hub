@@ -24,7 +24,7 @@ import {
   type LeagueInfo,
   type RosterPlayer,
 } from "@/lib/yahoo/team";
-import { benchedOn } from "./lineup";
+import { benchedOn, gamesLeft } from "./lineup";
 import { matchupOf } from "./matchup";
 
 /** The team in the URL, all your teams (for the switcher) and the week's dates. */
@@ -78,6 +78,53 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
       today: easternToday(),
       details,
       season,
+    };
+  });
+}
+
+/**
+ * The Matchup tab. Null without an opponent this week. Uses the same saved reads
+ * as My Team, plus the opponent's roster to count the games they have left.
+ */
+export async function loadMatchup(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    if (!week) return null;
+    // Only the score is required: the page still renders without the games left.
+    const [score, players, games] = await Promise.all([
+      getScoreboard(leagueKey, week, league.sport).then(async (scoreboard) => {
+        const matchup = matchupOf(scoreboard, teamKey);
+        const opponents = matchup && (await getRoster(matchup.theirs.teamKey).catch(fallbackTo(null)));
+        return { matchup, final: scoreboard.final, opponents };
+      }),
+      getRoster(teamKey).catch(fallbackTo(null)),
+      loadWeekGames(league, teamKey, week).catch(fallbackTo(null)),
+    ]);
+    const { matchup, final, opponents } = score;
+    if (!matchup) return null;
+
+    const today = easternToday();
+    const dayIndex = games ? games.days.indexOf(today) : -1;
+    // Without the league's slots there's no telling who fits.
+    const canCount = league.sport === "football" || league.rosterSlots.length > 0;
+    return {
+      league,
+      matchup,
+      /** Yahoo has the week's results as final */
+      final,
+      /** Missing when today isn't in the matchup's week, or the schedule couldn't be loaded */
+      day: games && dayIndex >= 0 ? { number: dayIndex + 1, of: games.days.length } : undefined,
+      /** Null if a roster or the schedule couldn't be loaded */
+      gamesLeft:
+        games && players && opponents && canCount
+          ? {
+              mine: gamesLeft(players, league.rosterSlots, games, today),
+              theirs: gamesLeft(opponents, league.rosterSlots, games, today),
+            }
+          : null,
     };
   });
 }
@@ -152,5 +199,6 @@ export async function loadBenched(teamKey: string, leagueKey: string) {
 
 export type BenchedDay = NonNullable<Extract<Awaited<ReturnType<typeof loadBenched>>, { status: "ok" }>["data"]>[number];
 export type PastLineupData = NonNullable<Extract<Awaited<ReturnType<typeof loadPastLineup>>, { status: "ok" }>["data"]>;
+export type MatchupData = NonNullable<Extract<Awaited<ReturnType<typeof loadMatchup>>, { status: "ok" }>["data"]>;
 export type SitStartData = Extract<Awaited<ReturnType<typeof loadSitStart>>, { status: "ok" }>["data"];
 export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];

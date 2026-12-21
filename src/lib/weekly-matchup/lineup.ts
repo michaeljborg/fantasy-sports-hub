@@ -58,6 +58,23 @@ export const decisionDays = (players: RosterPlayer[], rosterSlots: string[], wee
   lineupDays(players, rosterSlots, week).filter((d) => d.day >= today && d.sit > 0);
 
 /**
+ * Games the lineup can still use from `today` on. Today's count even if they've
+ * been played: the schedule doesn't say. Football counts the current starters;
+ * the others the fullest lineup each day.
+ */
+export function gamesLeft(players: RosterPlayer[], rosterSlots: string[], week: WeekGames, today: string) {
+  if (week.sport === "football") {
+    return players
+      .filter((p) => groupOf(p.slot) === "starters" && canStart(p))
+      .flatMap((p) => gameDays(week, p.proTeam))
+      .filter((i) => week.days[i] >= today).length;
+  }
+  return lineupDays(players, rosterSlots, week)
+    .filter((d) => d.day >= today)
+    .reduce((sum, d) => sum + d.playing - d.sit, 0);
+}
+
+/**
  * Football sets one lineup a week, so the decision is who to replace: starters
  * who are hurt or on bye, with the bench players who could take the slot.
  * Players whose game day has passed are locked, so they're left out.

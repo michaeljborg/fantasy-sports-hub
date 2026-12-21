@@ -1,0 +1,202 @@
+import Link from "next/link";
+import { CategoryBar } from "@/components/dashboard/category-bar";
+import { OutcomeBadge, outcomeStyles } from "@/components/dashboard/outcome";
+import { Panel } from "@/components/dashboard/panel";
+import { profileHref } from "@/lib/my-leagues/sections";
+import { pointsText, recordText } from "@/lib/my-teams/format";
+import { cn, NAV_FORWARD } from "@/lib/navigation";
+import type { MatchupData } from "@/lib/weekly-matchup/loaders";
+import { compareCategories, type CategoryResult, type Closeness } from "@/lib/weekly-matchup/matchup";
+import { scoresPoints, type LeagueInfo } from "@/lib/yahoo/team";
+
+const groups: { outcome: Closeness; title: string }[] = [
+  { outcome: "winning", title: "Winning" },
+  { outcome: "close", title: "Close" },
+  { outcome: "losing", title: "Losing" },
+];
+
+/** The Matchup tab: the score, each category (category leagues), and the games left. */
+export function MatchupView({ data }: { data: MatchupData }) {
+  const { league, matchup, final, gamesLeft } = data;
+  const points = scoresPoints(league);
+  const results = points ? [] : compareCategories(league.categories, matchup);
+  const close = results.filter((r) => r.outcome === "close" && r.counted);
+
+  const gamesPanel = !final && (
+    <Panel title="Games left">
+      {gamesLeft ? (
+        <GamesLeft {...gamesLeft} />
+      ) : (
+        <p className="text-sm text-fg-muted">Couldn&apos;t load the rosters or the game schedule.</p>
+      )}
+    </Panel>
+  );
+  const scoreboard = points ? (
+    gamesPanel
+  ) : (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 content-start gap-6 lg:col-span-2">
+        <Categories results={results} />
+      </div>
+      <div className="grid content-start gap-6">
+        {!final && close.length > 0 && <FlipWatch close={close} />}
+        {gamesPanel}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <ScoreHeader data={data} results={results} points={points} />
+      {scoreboard}
+    </div>
+  );
+}
+
+function ScoreHeader({
+  data: { league, matchup, final, day, gamesLeft },
+  results,
+  points,
+}: {
+  data: MatchupData;
+  results: CategoryResult[];
+  points: boolean;
+}) {
+  const { mine, theirs } = matchup;
+  const count = (lead: number) => results.filter((r) => r.counted && r.lead === lead).length;
+  const score = points ? [mine.points ?? 0, theirs.points ?? 0].map(pointsText) : [count(1), count(-1), count(0)];
+  return (
+    <section className="grid items-center gap-6 rounded-card border border-border bg-surface p-6 text-center shadow-card sm:grid-cols-[1fr_auto_1fr] sm:p-8">
+      <TeamSide league={league} teamKey={mine.teamKey} gamesLeft={final ? undefined : gamesLeft?.mine} you />
+      <div>
+        <p
+          className={cn(
+            "font-display leading-none font-extrabold whitespace-nowrap tabular-nums",
+            points ? "text-5xl sm:text-6xl" : "text-7xl sm:text-8xl",
+          )}
+        >
+          {score.map((n, i) => (
+            <span key={i}>
+              {i > 0 && <span className="text-fg-subtle">{points ? " – " : "-"}</span>}
+              {n}
+            </span>
+          ))}
+        </p>
+        <p className="mt-2 text-sm text-fg-muted">
+          {final ? "Final" : day ? `Day ${day.number} of ${day.of}` : `Week ${league.currentWeek}`}
+        </p>
+      </div>
+      <TeamSide league={league} teamKey={theirs.teamKey} gamesLeft={final ? undefined : gamesLeft?.theirs} />
+    </section>
+  );
+}
+
+function TeamSide({
+  league,
+  teamKey,
+  gamesLeft,
+  you,
+}: {
+  league: LeagueInfo;
+  teamKey: string;
+  gamesLeft?: number;
+  you?: boolean;
+}) {
+  const team = league.standings.find((r) => r.teamKey === teamKey);
+  const name = team?.name ?? (you ? "Your team" : "Your opponent");
+  return (
+    <div className={cn("min-w-0", you ? "sm:text-left" : "sm:text-right")}>
+      <p className="text-sm text-fg-muted">{you ? "You" : "Opponent"}</p>
+      <p className="mt-1 font-display text-2xl leading-tight font-bold wrap-break-word uppercase sm:text-3xl">
+        {you ? (
+          name
+        ) : (
+          <Link href={profileHref(teamKey)} transitionTypes={NAV_FORWARD} className="hover:underline">
+            {name}
+          </Link>
+        )}
+      </p>
+      <p className={cn("mt-1 flex justify-center gap-3 text-sm text-fg-muted", you ? "sm:justify-start" : "sm:justify-end")}>
+        {team?.record && <span className="font-mono tabular-nums">{recordText(team.record)}</span>}
+        {gamesLeft !== undefined && (
+          <span>
+            {gamesLeft} {gamesLeft === 1 ? "game" : "games"} left
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function leadText({ lead, gap, counted }: CategoryResult) {
+  if (!counted) return "Pending";
+  if (lead === 0) return "Tied";
+  return `${lead > 0 ? "Up" : "Down"} ${gap}`;
+}
+
+function Categories({ results }: { results: CategoryResult[] }) {
+  const shown = groups
+    .map((g) => ({ ...g, results: results.filter((r) => r.outcome === g.outcome) }))
+    .filter((g) => g.results.length);
+  // Stagger the bar fill top to bottom across all groups.
+  const order = new Map(shown.flatMap((g) => g.results).map((r, i) => [r.category.id, i]));
+  return shown.map((g) => (
+    <Panel key={g.outcome} title={`${g.title} (${g.results.length})`}>
+      <ul className="divide-y divide-border">
+        {g.results.map((r) => (
+          <li
+            key={r.category.id}
+            title={r.category.name}
+            className="grid grid-cols-[3.5rem_3.5rem_1fr_3.5rem] items-center gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[4.5rem_4rem_1fr_4rem_5.5rem]"
+          >
+            <span>
+              <span className="block font-display text-xl leading-none font-bold">{r.category.label}</span>
+              <span className={cn("text-xs font-medium", outcomeStyles[r.outcome].text)}>{leadText(r)}</span>
+            </span>
+            <span className="text-right font-mono text-sm font-semibold tabular-nums">{r.mine}</span>
+            <CategoryBar outcome={r.outcome} share={r.share} animate delay={order.get(r.category.id)! * 60} />
+            <span className="font-mono text-sm text-fg-muted tabular-nums">{r.theirs}</span>
+            <OutcomeBadge outcome={r.outcome} className="justify-self-end max-sm:hidden" />
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  ));
+}
+
+function FlipWatch({ close }: { close: CategoryResult[] }) {
+  return (
+    <Panel title="Flip watch" description="Close categories and what it takes to swing them.">
+      <ul className="grid gap-3">
+        {close.map((r) => (
+          <li key={r.category.id} className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="font-display text-lg font-bold">{r.category.label}</span>
+            <span className="text-right text-fg-muted">
+              {r.lead === 0 ? "Tied" : r.lead > 0 ? `Protect a ${r.gap} lead` : `Need ${r.gap} to tie`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function GamesLeft({ mine, theirs }: { mine: number; theirs: number }) {
+  const max = Math.max(mine, theirs, 1);
+  return (
+    <div className="grid gap-3">
+      {[
+        { label: "You", n: mine, tone: "bg-(--accent)" },
+        { label: "Opponent", n: theirs, tone: "bg-fg-subtle" },
+      ].map((x) => (
+        <div key={x.label} className="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm">
+          <span className="text-fg-muted">{x.label}</span>
+          <span className="h-2 rounded-full bg-surface-muted">
+            <span className={cn("block h-full rounded-full", x.tone)} style={{ width: `${(x.n / max) * 100}%` }} />
+          </span>
+          <span className="text-right font-mono tabular-nums">{x.n}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
