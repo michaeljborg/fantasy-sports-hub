@@ -240,10 +240,23 @@ export async function loadSitStart(teamKey: string, leagueKey: string) {
 }
 
 /**
- * Your lineup on a past day of this week. Null for any other day, which also
- * keeps `day` (from the URL) out of the Yahoo request unless it's a real one.
+ * Your lineup on one day of this week other than today: as it was on a past day,
+ * as set so far for a day to come. Days to come share the advanced prediction's
+ * saved lineups.
  */
-export async function loadPastLineup(teamKey: string, leagueKey: string, day: string) {
+async function lineupOn(league: LeagueInfo, teamKey: string, week: number, day: string, today: string) {
+  if (day < today) return getRosterDay(teamKey, day, league.sport);
+  const thisWeek = await getThisWeek(teamKey, week, league.sport);
+  if (!thisWeek) throw new Error("This week's matchup is missing");
+  return (await getMatchupLineups(teamKey, thisWeek.opponent.teamKey, day, false))[teamKey];
+}
+
+/**
+ * The Schedule tab on another day of this week. Null for today, which is the
+ * tab itself, and any day outside the week, which also keeps `day` (from the
+ * URL) out of the Yahoo request unless it's a real one.
+ */
+export async function loadOtherDay(teamKey: string, leagueKey: string, day: string) {
   "use cache: private";
   cacheLife({ stale: STALE_SECONDS });
   return loadMine(teamKey, leagueKey, async () => {
@@ -253,8 +266,8 @@ export async function loadPastLineup(teamKey: string, leagueKey: string, day: st
     if (!week || league.sport === "football") return null;
     const games = await loadWeekGames(league, teamKey, week);
     const today = easternToday();
-    if (!games?.days.includes(day) || day >= today) return null;
-    return { games, day, today, players: await getRosterDay(teamKey, day, league.sport) };
+    if (!games?.days.includes(day) || day === today) return null;
+    return { games, day, today, players: await lineupOn(league, teamKey, week, day, today) };
   });
 }
 
@@ -271,20 +284,12 @@ export async function loadBenched(teamKey: string, leagueKey: string) {
     const league = await getLeague(leagueKey);
     const week = currentWeekOf(league);
     if (!week || league.sport === "football") return null;
-    const [games, thisWeek, current] = await Promise.all([
-      loadWeekGames(league, teamKey, week),
-      getThisWeek(teamKey, week, league.sport),
-      getRoster(teamKey),
-    ]);
-    if (!games || !thisWeek) return null;
+    const [games, current] = await Promise.all([loadWeekGames(league, teamKey, week), getRoster(teamKey)]);
+    if (!games) return null;
     const today = easternToday();
-    const lineupOn = async (day: string) => {
-      if (day === today) return current;
-      if (day < today) return getRosterDay(teamKey, day, league.sport);
-      return (await getMatchupLineups(teamKey, thisWeek.opponent.teamKey, day, false))[teamKey];
-    };
     return mapLimit(games.days, 3, async (day) => {
-      const players = await lineupOn(day).catch(fallbackTo(null));
+      const players =
+        day === today ? current : await lineupOn(league, teamKey, week, day, today).catch(fallbackTo(null));
       const gameOf = (p: RosterPlayer) => gamesOf(games, p.proTeam).find((g) => games.days[g.day] === day);
       return {
         day,
@@ -296,7 +301,7 @@ export async function loadBenched(teamKey: string, leagueKey: string) {
 }
 
 export type BenchedDay = NonNullable<Extract<Awaited<ReturnType<typeof loadBenched>>, { status: "ok" }>["data"]>[number];
-export type PastLineupData = NonNullable<Extract<Awaited<ReturnType<typeof loadPastLineup>>, { status: "ok" }>["data"]>;
+export type OtherDayData = NonNullable<Extract<Awaited<ReturnType<typeof loadOtherDay>>, { status: "ok" }>["data"]>;
 export type MatchupPreviewData = NonNullable<
   Extract<Awaited<ReturnType<typeof loadMatchupPreview>>, { status: "ok" }>["data"]
 >;

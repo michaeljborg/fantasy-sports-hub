@@ -27,7 +27,7 @@ async function Frame({ params, children }: { params: TeamParams; children: React
           data={result.data}
           slug={slug}
           benched={
-            // On its own, so the past lineups it loads don't hold up the rest.
+            // On its own, so the other days' lineups it loads don't hold up the rest.
             <Suspense fallback={<TabSkeleton />}>
               <Benched teamKey={teamKey} leagueKey={leagueKey} />
             </Suspense>
