@@ -3,6 +3,8 @@ export type RadarAxis = {
   label: string;
   /** 0 = center, 1 = outer edge */
   value: number;
+  /** A second series on the same scale, drawn dashed behind the first */
+  other?: number;
   /** Short figure shown under the label, e.g. "3rd" */
   figure: string;
   /** Hover text */
@@ -23,7 +25,7 @@ const polygon = (n: number, r: (i: number) => number) =>
   Array.from({ length: n }, (_, i) => point(i, n, r(i)).join(",")).join(" ");
 
 /**
- * Single-series spider chart. `rings` are fractions (0–1) drawn as recessive
+ * Spider chart for one series, or two if every axis has `other`. `rings` are fractions (0–1) drawn as recessive
  * guide polygons, e.g. tier boundaries.
  */
 export function RadarChart({
@@ -36,6 +38,7 @@ export function RadarChart({
   label: string;
 }) {
   const n = axes.length;
+  const hasOther = axes.every((a) => a.other !== undefined);
 
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={label} className="mx-auto block w-full max-w-[22rem] overflow-visible">
@@ -51,6 +54,15 @@ export function RadarChart({
       </g>
 
       {/* Series */}
+      {hasOther && (
+        <polygon
+          points={polygon(n, (i) => radius(axes[i].other!))}
+          className="fill-fg-subtle/10 stroke-fg-subtle"
+          strokeWidth="2"
+          strokeDasharray="5 4"
+          strokeLinejoin="round"
+        />
+      )}
       <polygon
         points={polygon(n, (i) => radius(axes[i].value))}
         className="fill-(--accent)/15 stroke-(--accent)"

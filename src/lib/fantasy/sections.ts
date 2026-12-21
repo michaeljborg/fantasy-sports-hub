@@ -3,6 +3,7 @@ export const WEEKLY_MATCHUP_BASE = "/weekly-matchup";
 /** Dashboard tabs, in display order. Tab order drives slide direction. */
 export const sections = [
   { id: "team", label: "My Team", path: "" },
+  { id: "matchup-preview", label: "Matchup Preview", path: "/matchup-preview" },
   { id: "matchup", label: "Matchup", path: "/matchup" },
   { id: "sit-start", label: "Sit / Start", path: "/sit-start" },
 ] as const;

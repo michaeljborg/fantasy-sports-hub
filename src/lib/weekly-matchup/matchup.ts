@@ -1,9 +1,23 @@
 /** One team's matchup for a week, from the league scoreboard. Pure functions only. */
 import { categoryResult, type WeekScores, type WeekTeamScore } from "@/lib/my-leagues/power-rankings";
 import { num } from "@/lib/yahoo/parse";
-import type { StatCategory } from "@/lib/yahoo/team";
+import type { LeagueInfo, StatCategory, ThisWeek } from "@/lib/yahoo/team";
 
 export type Matchup = { mine: WeekTeamScore; theirs: WeekTeamScore };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Weeks of stats in the season totals, e.g. 8.43 three days into week 9: they
+ * run through yesterday. Undefined before a full week, or without the dates.
+ */
+export function weeksPlayed(league: LeagueInfo, { week, weekStart, weekEnd }: ThisWeek, today: string) {
+  if (!weekStart || !weekEnd) return undefined;
+  const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
+  const part = days(weekStart, today) / (days(weekStart, weekEnd) + 1);
+  const weeks = week - (league.startWeek ?? 1) + Math.min(1, Math.max(0, part));
+  return weeks >= 1 ? weeks : undefined;
+}
 
 /** Null when the team has no opponent that week, e.g. a playoff bye. */
 export function matchupOf({ teams, matchups }: WeekScores, teamKey: string): Matchup | null {

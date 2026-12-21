@@ -25,7 +25,7 @@ import {
   type RosterPlayer,
 } from "@/lib/yahoo/team";
 import { benchedOn, gamesLeft } from "./lineup";
-import { matchupOf } from "./matchup";
+import { matchupOf, weeksPlayed } from "./matchup";
 
 /** The team in the URL, all your teams (for the switcher) and the week's dates. */
 export async function loadMatchupHeader(teamKey: string, leagueKey: string) {
@@ -78,6 +78,33 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
       today: easternToday(),
       details,
       season,
+    };
+  });
+}
+
+/**
+ * The Matchup Preview tab: this week's opponent and both teams' season ranks,
+ * which come from one saved read of the whole league's totals. Null without an
+ * opponent this week.
+ */
+export async function loadMatchupPreview(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const league = await getLeague(leagueKey);
+    const week = currentWeekOf(league);
+    const thisWeek = week ? await getThisWeek(teamKey, week, league.sport) : null;
+    if (!thisWeek) return null;
+    const seasonOf = (key: string) =>
+      hasStats(league.sport) ? getSeasonStats(league, key).catch(fallbackTo(null)) : null;
+    const [mine, theirs] = await Promise.all([seasonOf(teamKey), seasonOf(thisWeek.opponent.teamKey)]);
+    return {
+      league,
+      thisWeek,
+      /** Null for football, or if they couldn't be loaded */
+      season: { mine, theirs },
+      /** For averages per week. Missing in the first week */
+      weeks: weeksPlayed(league, thisWeek, easternToday()),
     };
   });
 }
@@ -199,6 +226,9 @@ export async function loadBenched(teamKey: string, leagueKey: string) {
 
 export type BenchedDay = NonNullable<Extract<Awaited<ReturnType<typeof loadBenched>>, { status: "ok" }>["data"]>[number];
 export type PastLineupData = NonNullable<Extract<Awaited<ReturnType<typeof loadPastLineup>>, { status: "ok" }>["data"]>;
+export type MatchupPreviewData = NonNullable<
+  Extract<Awaited<ReturnType<typeof loadMatchupPreview>>, { status: "ok" }>["data"]
+>;
 export type MatchupData = NonNullable<Extract<Awaited<ReturnType<typeof loadMatchup>>, { status: "ok" }>["data"]>;
 export type SitStartData = Extract<Awaited<ReturnType<typeof loadSitStart>>, { status: "ok" }>["data"];
 export type MyTeamData = Extract<Awaited<ReturnType<typeof loadMyTeam>>, { status: "ok" }>["data"];

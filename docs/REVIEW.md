@@ -118,6 +118,13 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Cost:** "close" ignores the games left and the day of the week, so gaps early in the week look more settled than they are. Percentages are recognized by how Yahoo writes them. Today's games count even after they're played, since the saved schedule has no results. The opponent's roster is one more Yahoo call, and Refresh doesn't clear it (at most an hour old).
 - **Files:** `src/lib/weekly-matchup/matchup.ts`, `lineup.ts`, `src/components/weekly-matchup/matchup-view.tsx`
 
+### 2.12 Matchup Preview is its own tab
+- **Decision:** the season comparison has its own tab before Matchup, which only covers this week. Both teams share one spider chart instead of having one each.
+- **Why:** the two answer different questions, and a tab has its own URL and loads only what it needs. Strengths are easier to compare on the same axes. It reads the weekly opponent and the league totals My Team already saves, so it adds no Yahoo call for anyone who has opened My Team.
+- **Averages** are per week, not per game: Yahoo's saved totals have no games played. Totals are divided by the weeks so far, counting part of the current one, so category ranks and the chart stay the same.
+- **Cost:** season totals include players a team has since dropped, and count players who are hurt now. A week that runs longer than usual still counts as one.
+- **Files:** `src/app/weekly-matchup/[team]/matchup-preview/`, `src/components/weekly-matchup/matchup-preview.tsx`, `src/components/dashboard/radar-chart.tsx`
+
 ---
 
 ## 3. Saved Yahoo data (Neon Postgres)

@@ -11,7 +11,7 @@ import {
   type RosterPlayer,
   type StatCategory,
 } from "@/lib/yahoo/team";
-import { RosterPanel, type RosterView } from "./roster-panel";
+import { ViewPanel, type PanelView } from "./view-panel";
 
 type Column = { id: string; label: string; title: string; value: (p: RosterPlayer) => React.ReactNode };
 type StatsOf = (p: RosterPlayer) => PlayerWeek["stats"] | undefined;
@@ -32,10 +32,10 @@ export function Roster({
 }) {
   // Yahoo calls football points leagues "head", like category leagues, so check the standings too.
   if (isPointsLeague(league) || scoresPoints(league)) {
-    return <RosterPanel views={[pointsView(players, weekStats)]} />;
+    return <ViewPanel title="Roster" switchLabel="Roster stats" views={[pointsView(players, weekStats)]} />;
   }
 
-  const view = (id: string, label: string, description: string, statsOf: StatsOf): RosterView => ({
+  const view = (id: string, label: string, description: string, statsOf: StatsOf): PanelView => ({
     id,
     label,
     description,
@@ -43,10 +43,10 @@ export function Roster({
   });
   const season = view("season", "Season", "Season totals", (p) => p.stats);
   const week = weekStats && view("week", "This week", "Totals so far this week", (p) => weekStats[p.playerKey]?.stats);
-  return <RosterPanel views={week ? [week, season] : [season]} />;
+  return <ViewPanel title="Roster" switchLabel="Roster stats" views={week ? [week, season] : [season]} />;
 }
 
-function pointsView(players: RosterPlayer[], weekStats: Record<string, PlayerWeek> | null): RosterView {
+function pointsView(players: RosterPlayer[], weekStats: Record<string, PlayerWeek> | null): PanelView {
   const text = (points?: number) => (points === undefined ? undefined : pointsText(points));
   const week: Column = {
     id: "week",
