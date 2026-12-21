@@ -70,7 +70,7 @@ function closeMargin(size: number, decimals: number) {
   return size <= 1 ? 0.015 : size * 0.05;
 }
 
-/** Whether a category's two values are close enough to flip, by the same rule as the Matchup tab. */
+/** Whether a category's two values are close enough to flip, by the same rule as the Live Matchup tab. */
 export const isClose = (a: number, b: number, isCount: boolean) =>
   // Rounded, so float noise (.475 - .46) can't decide it.
   Number(Math.abs(a - b).toFixed(6)) <= closeMargin((Math.abs(a) + Math.abs(b)) / 2, isCount ? 0 : 1);

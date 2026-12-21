@@ -5,7 +5,7 @@ export const sections = [
   { id: "team", label: "My Team", path: "" },
   { id: "matchup-preview", label: "Matchup Preview", path: "/matchup-preview" },
   { id: "matchup-analysis", label: "Matchup Analysis", path: "/matchup-analysis" },
-  { id: "matchup", label: "Matchup", path: "/matchup" },
+  { id: "matchup", label: "Live Matchup", path: "/matchup" },
   { id: "sit-start", label: "Sit / Start", path: "/sit-start" },
 ] as const;
 

@@ -15,7 +15,7 @@ const groups: { outcome: Closeness; title: string }[] = [
   { outcome: "losing", title: "Losing" },
 ];
 
-/** The Matchup tab: the score, each category (category leagues), and the games left. */
+/** The Live Matchup tab: the score, each category (category leagues), and the games left. */
 export function MatchupView({ data }: { data: MatchupData }) {
   const { league, matchup, final, gamesLeft } = data;
   const points = scoresPoints(league);

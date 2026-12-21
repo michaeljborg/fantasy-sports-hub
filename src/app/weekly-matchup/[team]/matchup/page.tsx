@@ -9,7 +9,7 @@ import { WEEKLY_MATCHUP_BASE } from "@/lib/fantasy/sections";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadMatchup } from "@/lib/weekly-matchup/loaders";
 
-export const metadata: Metadata = { title: "Matchup" };
+export const metadata: Metadata = { title: "Live Matchup" };
 
 // See the My Teams Overview page for how loading works.
 export default function MatchupPage({ params }: PageProps<"/weekly-matchup/[team]/matchup">) {

@@ -113,7 +113,7 @@ export async function loadMatchupPreview(teamKey: string, leagueKey: string) {
 }
 
 /**
- * The Matchup tab. Null without an opponent this week. Uses the same saved reads
+ * The Live Matchup tab. Null without an opponent this week. Uses the same saved reads
  * as My Team, plus the opponent's roster to count the games they have left.
  */
 export async function loadMatchup(teamKey: string, leagueKey: string) {

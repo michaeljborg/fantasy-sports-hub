@@ -42,10 +42,10 @@ Matchup Preview:
 
 Matchup Analysis (category leagues only, after the first full week):
 - **Basic prediction:** the score if each category goes to the team with the better weekly average this season.
-- **Worst and best case:** the score if you lose, or win, every toss-up. A toss-up is a category where the averages are "close", by the same rule as the Matchup tab. The rules are in [MATCHUP-RULES.md](docs/MATCHUP-RULES.md).
+- **Worst and best case:** the score if you lose, or win, every toss-up. A toss-up is a category where the averages are "close", by the same rule as the Live Matchup tab. The rules are in [MATCHUP-RULES.md](docs/MATCHUP-RULES.md).
 - **Advanced prediction:** planned, not built.
 
-Matchup:
+Live Matchup:
 - **Score:** categories won, lost and tied so far this week, or points in points leagues, with each team's record.
 - **Categories** (category leagues): grouped into Winning, Close and Losing, with both teams' numbers. "Close" is a rule of thumb based on the size of the gap, not a projection. **Flip watch** lists what it takes to swing the close ones.
 - **Games left:** games each lineup can still use this week, today's included. It counts only players who fit in the starting slots and aren't ruled out; football counts current starters.
@@ -162,7 +162,7 @@ With `DATABASE_URL` set, each Yahoo read is saved in `yahoo_snapshots` (`src/lib
   - Team cards, tabs and the team switcher use `<Link prefetch={true}>`.
   - Together, opening a team or switching tabs in My Teams is usually instant.
   - My Leagues loaders are cached the same way, but links to team profiles and their tabs aren't prefetched, to avoid dozens of Yahoo calls.
-  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Matchup uses the same reads plus one: the opponent's roster. Refresh doesn't clear that one, so it can be up to an hour old.
+  - Weekly Matchup works the same way and isn't prefetched either. A team's first My Team visit makes up to 7 Yahoo calls (plus one to ESPN per day of the week), fewer when My Teams or a league mate already loaded some. Live Matchup uses the same reads plus one: the opponent's roster. Refresh doesn't clear that one, so it can be up to an hour old.
 - **Cost:** each prefetched link is a background request, normally one database read. On the first home visit after the weekly cutoff, every team's Overview loads from Yahoo (about 4 calls per team).
 - **Parser changes:** bump `VERSION` in `snapshots.ts` so old saved copies are ignored.
 
@@ -179,7 +179,7 @@ src/
     api/yahoo/raw/       Dev-only raw Yahoo JSON viewer
     my-teams/            My Teams pages and the Refresh action
     my-leagues/          League pages and team profiles
-    weekly-matchup/      My Team, Matchup Preview, Matchup Analysis, Matchup and Sit / Start tabs
+    weekly-matchup/      My Team, Matchup Preview, Matchup Analysis, Live Matchup and Sit / Start tabs
   components/            Shared UI (my-teams/, my-leagues/ and weekly-matchup/ for those apps)
   lib/
     access.ts            Invite codes and the access cookie

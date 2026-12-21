@@ -57,14 +57,14 @@ Examples:
 | Worst case | Likely wins stay wins. Every toss-up is a loss. |
 | Best case | Likely losses stay losses. Every toss-up is a win. |
 
-## Winning, Close and Losing (Matchup)
+## Winning, Close and Losing (Live Matchup)
 
-The Matchup tab uses the same margins on this week's actual numbers instead of weekly averages. A category without a value for both teams shows as "Pending" under Close and isn't added to the score.
+The Live Matchup tab uses the same margins on this week's actual numbers instead of weekly averages. A category without a value for both teams shows as "Pending" under Close and isn't added to the score.
 
 ## What the rules ignore
 
 - Injuries, roster moves and games this week
-- The score so far (Matchup Analysis) or the days left (Matchup)
+- The score so far (Matchup Analysis) or the days left (Live Matchup)
 - How much a stat swings from week to week. Real weeks vary more than these margins, so the final score can land outside the worst and best case.
 
 ## Changing them

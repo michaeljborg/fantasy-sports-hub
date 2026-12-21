@@ -60,7 +60,7 @@ function MatchupTile({
 }) {
   if (!matchup) {
     return (
-      <SummaryTile title="Matchup" href={leagueHref(league.leagueKey)}>
+      <SummaryTile title="Live Matchup" href={leagueHref(league.leagueKey)}>
         <Big>–</Big>
         <Detail>
           {matchup === undefined
@@ -76,7 +76,7 @@ function MatchupTile({
   const { mine, theirs } = matchup;
   const opponent = league.standings.find((r) => r.teamKey === theirs.teamKey)?.name ?? "your opponent";
   return (
-    <SummaryTile title="Matchup" href={href}>
+    <SummaryTile title="Live Matchup" href={href}>
       {scoresPoints(league) ? (
         <PointsScore mine={mine.points ?? 0} theirs={theirs.points ?? 0} opponent={opponent} />
       ) : (
