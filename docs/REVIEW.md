@@ -86,10 +86,10 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 - **Files:** `src/lib/my-leagues/power-rankings.ts`, `src/components/my-leagues/league-stats.tsx`
 
 ### 2.7 Weekly Matchup: built one tab at a time
-- **Decision:** My Team, Sit / Start and then Matchup were moved from mock to real Yahoo data, for basketball, hockey and football. Tabs still on mock data were labeled "Sample" until the last one was done. The mock Waiver Wire and Trade Targets tabs were removed.
+- **Decision:** My Team, Schedule (then called Sit / Start) and Matchup were moved from mock to real Yahoo data, for basketball, hockey and football. Tabs still on mock data were labeled "Sample" until the last one was done. The mock Waiver Wire and Trade Targets tabs were removed.
 - **Why:** one tab at a time keeps changes small, and the mock pages were the reference for the next ones. The labels stop made-up numbers being read as your team's.
 - **Changed from the mock:**
-  - Sit / Start matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
+  - The Schedule tab matches players to lineup slots by position, instead of only comparing counts: two centers and one C slot is a decision even with other slots open. Football counts starters who are hurt or on bye, since its lineup is weekly. It counts who has to sit but doesn't pick: without games played there's no per-game average to compare daily players by.
   - Totals instead of per-game averages: the saved Yahoo data has no games played.
   - The waiver pickup and trade target tiles became waiver status and weakest categories, since there's nothing to base suggestions on yet.
 - **Cost:** the score and weekly stats can be up to an hour old; Refresh updates them.
@@ -102,7 +102,7 @@ Covers work up to the `my-league` merge (PR #8). As of 2026-12-01.
 
 ### 2.9 Game schedule from ESPN
 - **Decision:** read who each team plays each day from ESPN's public scoreboard, and save it once per league and week with the Yahoo data. Refreshes daily.
-- **Why:** Sit / Start needs a schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
+- **Why:** The Schedule tab needs a game schedule and Yahoo's API has none. ESPN covers all three sports in one format, with no key. NBA.com refused the request.
 - **Cost:** it's undocumented and can change or stop; the page then leaves the schedule out. Team codes differ from Yahoo's in a few places (`ESPN_CODE`), and a wrong one would show as a team without games.
 - **Files:** `src/lib/schedule.ts`, `src/lib/weekly-matchup/lineup.ts`
 

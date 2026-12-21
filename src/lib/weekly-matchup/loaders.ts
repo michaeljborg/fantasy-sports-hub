@@ -218,7 +218,7 @@ export async function loadMatchup(teamKey: string, leagueKey: string) {
   });
 }
 
-/** The Sit / Start tab. Uses the same saved reads as My Team. */
+/** The Schedule tab. Uses the same saved reads as My Team. */
 export async function loadSitStart(teamKey: string, leagueKey: string) {
   "use cache: private";
   cacheLife({ stale: STALE_SECONDS });

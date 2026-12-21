@@ -20,7 +20,7 @@ export const hasSchedule = (data: SitStartData): data is ScheduleData =>
   !!data.games && data.players.length > 0 && (data.league.sport === "football" || data.league.rosterSlots.length > 0);
 
 /**
- * The Sit / Start tab around the schedule (`children`). Basketball and hockey set
+ * The Schedule tab around the game grid (`children`). Basketball and hockey set
  * a lineup a day, so they get the week's days and who's `benched` on each;
  * football sets one a week, so it gets the starters to replace.
  */

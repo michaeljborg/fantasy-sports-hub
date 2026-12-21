@@ -19,7 +19,7 @@ import {
 } from "@/lib/yahoo/team";
 import { WarningTag } from "./sit-start";
 
-/** How many days or players the Sit / Start tile lists. */
+/** How many days or players the Schedule tile lists. */
 const MAX_ROWS = 3;
 
 const OUTCOMES: Record<Outcome, { label: string; fill: string }> = {
@@ -140,7 +140,7 @@ function CategoryScore({
 /** How many lineup decisions are left this week. */
 function SitStartTile({ data, href }: { data: MyTeamData; href: string }) {
   return (
-    <SummaryTile title="Sit / Start" href={href}>
+    <SummaryTile title="Schedule" href={href}>
       {data.league.sport === "football" ? <StartersToCheck data={data} /> : <DecisionDays data={data} />}
     </SummaryTile>
   );

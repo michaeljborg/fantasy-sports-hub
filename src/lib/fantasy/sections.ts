@@ -6,7 +6,7 @@ export const sections = [
   { id: "matchup-preview", label: "Matchup Preview", path: "/matchup-preview" },
   { id: "matchup-analysis", label: "Matchup Analysis", path: "/matchup-analysis" },
   { id: "matchup", label: "Live Matchup", path: "/matchup" },
-  { id: "sit-start", label: "Sit / Start", path: "/sit-start" },
+  { id: "sit-start", label: "Schedule", path: "/sit-start" },
 ] as const;
 
 export type SectionId = (typeof sections)[number]["id"];

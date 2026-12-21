@@ -8,7 +8,7 @@ import { WEEKLY_MATCHUP_BASE } from "@/lib/fantasy/sections";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadSitStart } from "@/lib/weekly-matchup/loaders";
 
-export const metadata: Metadata = { title: "Sit / Start" };
+export const metadata: Metadata = { title: "Schedule" };
 
 // The schedule with your current lineup; the rest of the tab is in the layout.
 // See the My Teams Overview page for how loading works.

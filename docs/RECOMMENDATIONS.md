@@ -79,6 +79,6 @@ Update this page when you change a rule.
 ## Later, maybe
 
 - Leave out games that have started.
-- Show it on Sit / Start.
+- Show it on the Schedule tab.
 - Count this week's results so far.
 - Recent form instead of the whole season.

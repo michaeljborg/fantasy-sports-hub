@@ -13,7 +13,7 @@ Do that for every player and category, add it up for both teams, and compare. (N
 ## Steps
 
 1. **Read the lineup for each day of the week,** for both teams: as played for past days, as set in Yahoo so far for today and the days to come.
-2. **Count each player's games.** A game counts if they're in a starting slot that day. A game on a day they're benched doesn't, and neither does one in an injured slot. The schedule is the same one Sit / Start uses.
+2. **Count each player's games.** A game counts if they're in a starting slot that day. A game on a day they're benched doesn't, and neither does one in an injured slot. The games are the same ones the Schedule tab shows.
    - Players ruled out don't count from today on. Questionable players (GTD) do.
    - Players added or dropped mid-week count only for the days they're on the roster.
 3. **Project each player.** Per-game average × games, for every category.

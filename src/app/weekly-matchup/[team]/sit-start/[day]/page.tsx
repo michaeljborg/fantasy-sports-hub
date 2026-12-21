@@ -8,7 +8,7 @@ import { sectionHref, WEEKLY_MATCHUP_BASE } from "@/lib/fantasy/sections";
 import { keysFromParams } from "@/lib/my-teams/load";
 import { loadPastLineup } from "@/lib/weekly-matchup/loaders";
 
-export const metadata: Metadata = { title: "Sit / Start" };
+export const metadata: Metadata = { title: "Schedule" };
 
 type Props = Pick<PageProps<"/weekly-matchup/[team]/sit-start/[day]">, "params">;
 
