@@ -1,6 +1,6 @@
 # Sit / start recommendations
 
-How the Recommendations panel on Matchup Analysis decides. It builds on the [advanced prediction](ADVANCED-PREDICTION.md) and is for basketball category leagues.
+How the Recommendations panel on Matchup Analysis decides. It builds on the [advanced prediction](ADVANCED-PREDICTION.md) and is for basketball category leagues. Why it's built this way: [REVIEW](REVIEW.md), 3.9.
 
 ## The idea
 

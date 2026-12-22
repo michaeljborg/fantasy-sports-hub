@@ -10,9 +10,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Fantasy Sports Hub
 
-Setup, layout and Yahoo endpoints: README.md. Past decisions and why: docs/REVIEW.md.
-Read the relevant REVIEW section before changing auth, saved data or page loading.
-Read docs/YAHOO-DATA.md before adding or changing any Yahoo read: one call per refresh period, saved and reused by everyone who can see it.
+Setup, apps and project layout: README.md. Read the matching doc before you change:
+
+- **Any Yahoo read, or sign-in:** docs/YAHOO-DATA.md. One call per refresh period, saved and reused by everyone who can see it.
+- **Auth, saved data or page loading:** the relevant section of docs/REVIEW.md (past decisions and why).
+- **Weekly Matchup rules:** docs/MATCHUP-RULES.md, docs/ADVANCED-PREDICTION.md or docs/RECOMMENDATIONS.md.
+- **The invite gate:** docs/INVITES.md.
 
 ## Workflow
 
@@ -48,4 +51,9 @@ Read docs/YAHOO-DATA.md before adding or changing any Yahoo read: one call per r
 
 ## Docs
 
-Plain and concise. Update README.md for behavior or setup changes, and docs/REVIEW.md for decisions (Decision / Why / Cost).
+Plain and concise. Keep each fact in one doc and link to it from the others. Update with your change:
+
+- **README.md:** what each app does, setup, project layout
+- **docs/YAHOO-DATA.md:** endpoints, refresh times, how data is saved
+- **docs/REVIEW.md:** decisions (Decision / Why / Cost), risks and follow-ups. Rewrite an entry that no longer holds instead of adding to it.
+- **The Weekly Matchup docs:** when a rule changes

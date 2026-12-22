@@ -1,6 +1,6 @@
 # Advanced prediction
 
-How the advanced prediction on Matchup Analysis works. It's for basketball category leagues.
+How the advanced prediction on Matchup Analysis works. It's for basketball category leagues. Why it's built this way: [REVIEW](REVIEW.md), 3.8.
 
 ## The idea
 
@@ -73,9 +73,11 @@ Days that aren't set yet give a low prediction, because players with a game may 
 
 ## Where the data comes from
 
-**Lineups:** `/teams;team_keys={yours},{opponent}/roster;date={day}`, one call per day for both teams (`getMatchupLineups()`). Yahoo names the day in its answer, and the read fails if it's another day's lineup.
+Endpoints and refresh times are in [YAHOO-DATA](YAHOO-DATA.md#every-read).
 
-**Averages:** `/team/{team_key}/roster/players/stats;type=average_season`, read by `getRosterAverages()` in `src/lib/yahoo/team.ts` and turned into the algorithm's input by `src/lib/weekly-matchup/player-averages.ts`.
+**Lineups:** `getMatchupLineups()`, one call per day for both teams. Yahoo names the day in its answer, and the read fails if it's another day's lineup.
+
+**Averages:** `getRosterAverages()`, turned into the algorithm's input by `src/lib/weekly-matchup/player-averages.ts`.
 
 | Category | Yahoo stat | Example |
 |---|---|---|

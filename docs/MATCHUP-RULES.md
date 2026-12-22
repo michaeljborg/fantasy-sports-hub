@@ -1,6 +1,6 @@
 # Matchup rules
 
-How Weekly Matchup decides what is a likely win, a toss-up or a likely loss. Why it works this way: [REVIEW](REVIEW.md), sections 2.11 and 2.13.
+How Weekly Matchup decides what is a likely win, a toss-up or a likely loss. Why it works this way: [REVIEW](REVIEW.md), 3.5 and 3.7.
 
 These are rules of thumb, not probabilities. They haven't been tested against past results.
 
