@@ -37,7 +37,7 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Why:** it keeps the two apps separate instead of duplicating the matchup view.
 
 ### 2.2 URL slugs
-- **Decision:** Yahoo keys use dashes in URLs: `478.l.14326.t.2` → `478-l-14326-t-2` (`src/lib/my-teams/slug.ts`).
+- **Decision:** Yahoo keys use dashes in URLs: `466.l.12345.t.3` → `466-l-12345-t-3` (`src/lib/my-teams/slug.ts`).
 - **Why:** dots in a path segment look like file extensions.
 
 ### 2.3 Defensive parsing and a dev-only raw viewer

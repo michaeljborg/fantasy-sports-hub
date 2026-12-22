@@ -34,7 +34,7 @@ Setup, apps and project layout: README.md. Read the matching doc before you chan
 - Check access in the loader or read, not only in the UI or layout.
 - Yahoo access is read-only. Tokens stay in the encrypted cookie, never in the database or logs.
 - Never weaken the invite gate in `src/proxy.ts`.
-- Changed a saved data shape or parser? Bump `VERSION` in `src/lib/yahoo/snapshots.ts`.
+- Changed a saved data shape or parser? Version that read's own `kind` (e.g. `roster-v2`), or bump `VERSION` in `src/lib/yahoo/snapshots.ts` if it affects every read.
 
 ## Code patterns
 
