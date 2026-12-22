@@ -75,17 +75,21 @@ export async function loadMyTeam(teamKey: string, leagueKey: string) {
       getTeamDetails(teamKey).catch(fallbackTo(null)),
       hasStats(league.sport) ? getSeasonStats(league, teamKey).catch(fallbackTo(null)) : null,
     ]);
+    const matchup = scoreboard && matchupOf(scoreboard, teamKey);
     return {
       league,
       players,
       weekStats,
       /** Null: no opponent this week. Undefined: the scores couldn't be loaded. */
-      matchup: scoreboard && matchupOf(scoreboard, teamKey),
+      matchup,
       /** Null: no matchup this week. Undefined: the schedule couldn't be loaded. */
       games,
       today: easternToday(),
       details,
       season,
+      /** The opponent's, from the same saved league totals as yours */
+      theirSeason:
+        season && matchup ? await getSeasonStats(league, matchup.theirs.teamKey).catch(fallbackTo(null)) : null,
     };
   });
 }

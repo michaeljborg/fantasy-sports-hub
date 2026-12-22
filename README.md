@@ -44,7 +44,7 @@ Each team has a profile (`/my-leagues/<league>/teams/<number>`) with the same ta
 ### Weekly Matchup
 
 Your own teams, in all three sports.
-- **My Team:** this week's score, waivers and weakest categories, your roster's stats this week and this season, and your league rank per category
+- **My Team:** this week's score, lineup decisions, waivers and how your season compares with your opponent's, your roster's stats this week and this season, and your league rank per category
 - **Matchup Preview:** both teams' seasons side by side, as totals or per week
 - **Matchup Analysis** (category leagues, after the first full week): the predicted score with a worst and best case. Basketball adds an advanced prediction and sit / start recommendations.
 - **Live Matchup:** the score so far, categories grouped into Winning, Close and Losing, what it takes to flip the close ones, and games left
