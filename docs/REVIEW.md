@@ -73,7 +73,7 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Cost:** it's undocumented and can change or stop; pages then leave the schedule out. Some team codes differ from Yahoo's (`ESPN_CODE` in `src/lib/schedule.ts`), and a wrong one shows as a team without games.
 
 ### 3.4 Schedule: match players to slots, and use each day's own lineup
-- **Decision:** the tab matches players to lineup slots by position, not just by count. Every day except today has its own page (`/sit-start/<date>`) with that day's lineup. Football counts starters who are hurt or on bye instead, since its lineup is weekly.
+- **Decision:** the tab matches players to lineup slots by position, not just by count. Every day except today has its own page (`/sit-start/<date>`) with that day's lineup. Hurt players are listed below the benched ones. Football lists only who is hurt or on bye, since its lineup is weekly.
 - **Why:** two centers and one C slot is a decision even with other slots open. Slots change daily, so today's roster would name the wrong players as benched on other days.
 - **Cost:** up to 6 extra Yahoo calls on a first visit, 3 at a time in their own `<Suspense>`. Past injuries aren't known, so a benched player who was hurt is listed too. The week strip counts past days with today's roster, so its numbers can differ from the lineup you had.
 - **Files:** `src/lib/weekly-matchup/lineup.ts`, `src/app/weekly-matchup/[team]/sit-start/`

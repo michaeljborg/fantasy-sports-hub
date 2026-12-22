@@ -74,22 +74,18 @@ export function gamesLeft(players: RosterPlayer[], rosterSlots: string[], week: 
     .reduce((sum, d) => sum + d.playing - d.sit, 0);
 }
 
+/** No game this week. False when the schedule isn't known. */
+export const isOnBye = (p: RosterPlayer, week: WeekGames | null) =>
+  week !== null && !gameDays(week, p.proTeam).length;
+
 /**
  * Football sets one lineup a week, so the decision is who to replace: starters
- * who are hurt or on bye, with the bench players who could take the slot.
- * Players whose game day has passed are locked, so they're left out.
+ * who are hurt or on bye. Players whose game day has passed are locked, so
+ * they're left out.
  */
 export function startersToCheck(players: RosterPlayer[], week: WeekGames | null, today: string) {
-  const isBye = (p: RosterPlayer) => week !== null && !gameDays(week, p.proTeam).length;
   const isLocked = (p: RosterPlayer) => week !== null && gameDays(week, p.proTeam).some((i) => week.days[i] < today);
-  const bench = players.filter((p) => groupOf(p.slot) === "bench" && canStart(p) && !isBye(p) && !isLocked(p));
   return players
-    .filter((p) => groupOf(p.slot) === "starters" && !isLocked(p) && (isBye(p) || p.status))
-    .map((player) => ({
-      player,
-      bye: isBye(player),
-      options: bench
-        .filter((p) => player.slot && p.eligible.includes(player.slot))
-        .sort((a, b) => (b.points ?? 0) - (a.points ?? 0)),
-    }));
+    .filter((p) => groupOf(p.slot) === "starters" && !isLocked(p) && (isOnBye(p, week) || p.status))
+    .map((player) => ({ player, bye: isOnBye(player, week) }));
 }
