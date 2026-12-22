@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Panel } from "@/components/dashboard/panel";
-import { GROUPS, PlayerStatus } from "@/components/my-teams/roster-list";
+import { GROUPS } from "@/components/my-teams/roster-list";
 import { Empty } from "@/components/my-teams/states";
 import { sectionHref } from "@/lib/fantasy/sections";
-import { dayText, pointsText, weekdayText } from "@/lib/my-teams/format";
+import { dayText, weekdayText } from "@/lib/my-teams/format";
 import { groupOf } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { gamesOf, type Game, type WeekGames } from "@/lib/schedule";
-import { canStart, lineupDays, startersToCheck, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
+import { canStart, isOnBye, lineupDays, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
 import type { BenchedDay, OtherDayData, SitStartData } from "@/lib/weekly-matchup/loaders";
 import type { RosterPlayer } from "@/lib/yahoo/team";
 import { DayLink } from "./day-link";
@@ -21,8 +21,8 @@ export const hasSchedule = (data: SitStartData): data is ScheduleData =>
 
 /**
  * The Schedule tab around the game grid (`children`). Basketball and hockey set
- * a lineup a day, so they get the week's days and who's `benched` on each;
- * football sets one a week, so it gets the starters to replace.
+ * a lineup a day, so they get the week's days and who's `benched` on each.
+ * Every sport gets who's hurt; football, with one lineup a week, also gets byes.
  */
 export function SitStartFrame({
   data,
@@ -41,7 +41,10 @@ export function SitStartFrame({
       {!football && <WeekStrip {...data} slug={slug} />}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">{children}</div>
-        <div>{football ? <StartersToCheck {...data} /> : benched}</div>
+        <div className="space-y-6">
+          {!football && benched}
+          <Injuries {...data} />
+        </div>
       </div>
     </div>
   );
@@ -68,7 +71,7 @@ export function CurrentSchedule({ data, slug }: { data: SitStartData; slug: stri
   }
   if (!data.players.length) return <Empty title="No players yet">Lineup decisions show up here after the draft.</Empty>;
   // Injuries don't need the schedule.
-  if (data.league.sport === "football") return <StartersToCheck {...data} />;
+  if (data.league.sport === "football") return <Injuries {...data} />;
   if (data.games === null) {
     return <Empty title="No matchup this week">Lineup decisions show up here in weeks you play.</Empty>;
   }
@@ -204,60 +207,50 @@ function DayCall({ day: { sit, open } }: { day: LineupDay }) {
   return <span className="text-success">Full</span>;
 }
 
-// Football -------------------------------------------------------------------
+// Every sport ----------------------------------------------------------------
 
-function StartersToCheck({ players, games, today }: SitStartData) {
-  const starters = startersToCheck(players, games ?? null, today);
+/** Everyone with an injury flag, and in football on bye. Without the schedule, byes aren't known. */
+function Injuries({ league, players, games }: SitStartData) {
+  const byes = league.sport === "football" && !!games;
+  const onBye = (p: RosterPlayer) => byes && isOnBye(p, games);
+  const listed = players.filter((p) => p.status || onBye(p));
   return (
-    <Panel
-      title="Starters to check"
-      description={
-        games
-          ? "Starters who are hurt or on bye and haven't played yet, and who could fill in."
-          : "Starters who are hurt, and who could fill in. The game schedule couldn't be loaded, so byes aren't checked."
-      }
-    >
-      {starters.length ? (
-        <ul className="grid grid-cols-1 gap-3 text-sm">
-          {starters.map(({ player, bye, options }) => (
-            <li key={player.playerKey} className="rounded-xl p-4 ring-1 ring-border ring-inset">
-              <p className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-fg-muted">{player.slot}</span>
-                <span className="truncate font-medium">{player.name}</span>
-                {bye && <WarningTag>Bye</WarningTag>}
-                <PlayerStatus player={player} />
-              </p>
-              {options.length ? (
-                <>
-                  <p className="mt-3 text-xs text-fg-subtle">On your bench, by season points</p>
-                  <ul className="mt-1 space-y-1">
-                    {options.map((p) => (
-                      <li key={p.playerKey} className="flex items-center gap-2">
-                        <span className="truncate">{p.name}</span>
-                        <PlayerStatus player={p} />
-                        <span className="ml-auto text-fg-muted tabular-nums">
-                          {p.points === undefined ? "–" : pointsText(p.points)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="mt-3 text-fg-muted">Nobody on your bench can fill this slot.</p>
-              )}
-            </li>
-          ))}
-        </ul>
+    <Panel title="Injuries">
+      {listed.length ? (
+        <div className="-mx-5 overflow-hidden border-y border-border-strong text-sm sm:mx-0 sm:rounded-xl sm:border-x">
+          {GROUPS.map((group) => {
+            const rows = listed.filter((p) => groupOf(p.slot) === group.id);
+            if (!rows.length) return null;
+            return (
+              <section key={group.id} className="border-t border-border-strong first:border-t-0">
+                <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-3">{group.title}</h3>
+                <ul>
+                  {rows.map((p) => (
+                    <li key={p.playerKey} className="border-t border-border-strong px-5 py-1.5 sm:px-3">
+                      <div className="flex items-center gap-3">
+                        <PlayerCell player={p} width="min-w-0 flex-1" />
+                        {onBye(p) && <WarningTag>Bye</WarningTag>}
+                      </div>
+                      <InjuryDetail player={p} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       ) : (
-        <p className="text-sm text-fg-muted">
-          {games ? "Nothing to change. No remaining starter is hurt or on bye." : "No starters are hurt."}
-        </p>
+        <p className="text-sm text-fg-muted">{byes ? "Nobody on your roster is hurt or on bye." : "Nobody on your roster is hurt."}</p>
       )}
     </Panel>
   );
 }
 
-// Both -----------------------------------------------------------------------
+/** What the flag means and the injury, e.g. "Questionable · Ankle". */
+function InjuryDetail({ player: { statusFull, injuryNote } }: { player: RosterPlayer }) {
+  const text = [statusFull, injuryNote].filter(Boolean).join(" · ");
+  return text && <p className="mt-1 text-xs text-fg-muted">{text}</p>;
+}
 
 /**
  * Who plays whom, when: a ruled grid with striped rows. The player column stays

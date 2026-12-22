@@ -4,6 +4,7 @@ import { ordinal } from "@/lib/fantasy/format";
 import { cn } from "@/lib/navigation";
 import type { MatchupPreviewData } from "@/lib/weekly-matchup/loaders";
 import { averagesPerWeek } from "@/lib/weekly-matchup/matchup";
+import type { LeagueInfo, SeasonStats } from "@/lib/yahoo/team";
 import { RankChart, rankedCategories } from "./season-profile";
 import { ViewPanel, type PanelView } from "./view-panel";
 
@@ -20,6 +21,21 @@ function pair(mine: Stat[], theirs: Stat[]): Row[] {
     if (rank === undefined || other?.rank === undefined) return [];
     return [{ id, label, name, mine: { value, rank }, theirs: { value: other.value, rank: other.rank } }];
   });
+}
+
+/** Both teams' season values and ranks, for points and for each category. */
+export function compareSeasons(
+  league: LeagueInfo,
+  season: MatchupPreviewData["season"],
+  teamKey: string,
+  opponentKey: string,
+) {
+  const stats = (s: SeasonStats | null) =>
+    rankedCategories(s).map(({ category, value, rank }): Stat => ({ ...category, value, rank }));
+  return {
+    points: pair(pointsLines(league, teamKey), pointsLines(league, opponentKey)),
+    categories: pair(stats(season.mine), stats(season.theirs)),
+  };
 }
 
 /** The Matchup Preview tab: who you play, and both teams' season profiles together. */
@@ -52,12 +68,9 @@ function SeasonProfiles({
   teamKey: string;
 }) {
   const opponent = thisWeek.opponent.name || "Opponent";
-  const points = pair(pointsLines(league, teamKey), pointsLines(league, thisWeek.opponent.teamKey));
+  const { points, categories } = compareSeasons(league, season, teamKey, thisWeek.opponent.teamKey);
   const isAverage = (r: Row) => r.id.endsWith("-avg");
 
-  const [mine, theirs] = [rankedCategories(season.mine), rankedCategories(season.theirs)];
-  const toStat = ({ category, value, rank }: (typeof mine)[number]): Stat => ({ ...category, value, rank });
-  const categories = pair(mine.map(toStat), theirs.map(toStat));
   const compared = new Set(categories.map((r) => r.id));
 
   // Every team has played the same weeks, so averages don't change the category ranks or the chart.
@@ -73,7 +86,7 @@ function SeasonProfiles({
           {categoryRows.length > 2 && (
             <div className="space-y-4">
               <RankChart
-                categories={mine.filter((c) => compared.has(c.category.id))}
+                categories={rankedCategories(season.mine).filter((c) => compared.has(c.category.id))}
                 opponent={{ name: opponent, ranks: new Map(categoryRows.map((r) => [r.id, r.theirs.rank])) }}
               />
               <Legend opponent={opponent} />

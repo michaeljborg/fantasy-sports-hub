@@ -1,6 +1,5 @@
 import { SummaryTile } from "@/components/dashboard/summary-tile";
 import { PlayerStatus } from "@/components/my-teams/roster-list";
-import { pointsLines } from "@/components/my-teams/season-stats";
 import { ordinal } from "@/lib/fantasy/format";
 import { sectionHref as matchupHref } from "@/lib/fantasy/sections";
 import { leagueHref } from "@/lib/my-leagues/sections";
@@ -17,6 +16,7 @@ import {
   type StatCategory,
   type TeamDetails,
 } from "@/lib/yahoo/team";
+import { compareSeasons } from "./matchup-preview";
 import { WarningTag } from "./sit-start";
 
 /** How many days or players the Schedule tile lists. */
@@ -38,16 +38,19 @@ function Detail({ children }: { children: React.ReactNode }) {
 
 /** The week at a glance. Each tile opens the page with the details. */
 export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKey: string; slug: string }) {
-  const { league, matchup, details, season } = data;
+  const { league, matchup, details } = data;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <MatchupTile league={league} matchup={matchup} href={matchupHref(slug, "matchup")} />
       <SitStartTile data={data} href={matchupHref(slug, "sit-start")} />
       <WaiversTile league={league} details={details} href={sectionHref(slug, "activity")} />
-      <SeasonTile league={league} season={season} teamKey={teamKey} />
+      <PreviewTile data={data} teamKey={teamKey} href={matchupHref(slug, "matchup-preview")} />
     </div>
   );
 }
+
+const opponentName = (league: LeagueInfo, teamKey: string) =>
+  league.standings.find((r) => r.teamKey === teamKey)?.name ?? "your opponent";
 
 function MatchupTile({
   league,
@@ -74,7 +77,7 @@ function MatchupTile({
   }
 
   const { mine, theirs } = matchup;
-  const opponent = league.standings.find((r) => r.teamKey === theirs.teamKey)?.name ?? "your opponent";
+  const opponent = opponentName(league, theirs.teamKey);
   return (
     <SummaryTile title="Live Matchup" href={href}>
       {scoresPoints(league) ? (
@@ -121,19 +124,29 @@ function CategoryScore({
         {count("winning")}-{count("losing")}-{count("tied")}
       </Big>
       <p className="mt-1 truncate text-sm text-fg-muted">vs {opponent}</p>
-      <ul className="mt-auto flex gap-1 pt-4">
-        {results.map(({ category, outcome }) => (
-          <li
-            key={category.id}
-            title={`${category.name}: ${outcome ? OUTCOMES[outcome].label : "No stats yet"}`}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1"
-          >
-            <span className={cn("h-1.5 w-full rounded-full", outcome ? OUTCOMES[outcome].fill : "bg-surface-muted")} />
-            <span className="text-[9px] font-medium text-fg-subtle">{category.label}</span>
-          </li>
-        ))}
-      </ul>
+      <CategoryBars
+        bars={results.map(({ category, outcome }) => ({
+          id: category.id,
+          label: category.label,
+          title: `${category.name}: ${outcome ? OUTCOMES[outcome].label : "No stats yet"}`,
+          outcome,
+        }))}
+      />
     </>
+  );
+}
+
+/** A colored bar per category: who's ahead in it. */
+function CategoryBars({ bars }: { bars: { id: string; label: string; title: string; outcome?: Outcome }[] }) {
+  return (
+    <ul className="mt-auto flex gap-1 pt-4">
+      {bars.map(({ id, label, title, outcome }) => (
+        <li key={id} title={title} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <span className={cn("h-1.5 w-full rounded-full", outcome ? OUTCOMES[outcome].fill : "bg-surface-muted")} />
+          <span className="text-[9px] font-medium text-fg-subtle">{label}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -240,49 +253,70 @@ function WaiversTile({ league, details, href }: { league: LeagueInfo; details: T
   );
 }
 
-/** The team's weakest categories, or its scoring rank where Yahoo has no category totals (football). */
-function SeasonTile({
-  league,
-  season,
-  teamKey,
-}: {
-  league: LeagueInfo;
-  season: MyTeamData["season"];
-  teamKey: string;
-}) {
-  const ranked = (season?.categories ?? [])
-    .flatMap((c) => (c.rank === undefined ? [] : [{ ...c, rank: c.rank }]))
-    .sort((a, b) => b.rank - a.rank);
-  const [weakest, ...rest] = ranked;
-  if (weakest) {
-    const next = rest.slice(0, 2).map((c) => `${c.category.label} (${ordinal(c.rank)})`);
+/** Both teams' season ranks: who's better in each category, or in points scored in points leagues. */
+function PreviewTile({ data, teamKey, href }: { data: MyTeamData; teamKey: string; href: string }) {
+  const { league, matchup, season, theirSeason } = data;
+  if (!matchup) {
     return (
-      <SummaryTile title="Weakest category" href={leagueHref(league.leagueKey, "stats")}>
-        <Big>{weakest.category.label}</Big>
-        <Detail>
-          {ordinal(weakest.rank)} of {weakest.of} in the league
-        </Detail>
-        {next.length > 0 && (
-          <p className="mt-auto pt-4 text-sm">
-            Then <span className="font-medium">{next.join(", ")}</span>
+      <SummaryTile title="Matchup Preview" href={href}>
+        <Big>–</Big>
+        <Detail>{matchup === undefined ? "Couldn't load this week's opponent from Yahoo." : "No opponent this week."}</Detail>
+      </SummaryTile>
+    );
+  }
+
+  const opponentKey = matchup.theirs.teamKey;
+  const { points, categories } = compareSeasons(league, { mine: season, theirs: theirSeason }, teamKey, opponentKey);
+  const scored = points.find((r) => r.id === "pf");
+  const perGame = points.find((r) => r.id === "pf-avg");
+  const opponent = opponentName(league, opponentKey);
+
+  if (scored) {
+    return (
+      <SummaryTile title="Matchup Preview" href={href}>
+        <p className="font-display text-4xl leading-none font-extrabold whitespace-nowrap tabular-nums">
+          {ordinal(scored.mine.rank)}
+          <span className="text-fg-subtle"> – </span>
+          {ordinal(scored.theirs.rank)}
+        </p>
+        <Detail>in season points, vs {opponent}</Detail>
+        {perGame && (
+          <p className="mt-auto pt-4 text-sm tabular-nums">
+            <span className="font-medium">
+              {perGame.mine.value} – {perGame.theirs.value}
+            </span>{" "}
+            per game
           </p>
         )}
       </SummaryTile>
     );
   }
 
-  const lines = pointsLines(league, teamKey);
-  const total = lines.find((l) => l.id === "pf");
-  const perGame = lines.find((l) => l.id === "pf-avg");
+  if (!categories.length) {
+    return (
+      <SummaryTile title="Matchup Preview" href={href}>
+        <Big>–</Big>
+        <Detail>vs {opponent}. No season stats to compare yet.</Detail>
+      </SummaryTile>
+    );
+  }
+
+  const better = categories.filter((r) => r.mine.rank < r.theirs.rank).length;
+  const worse = categories.filter((r) => r.mine.rank > r.theirs.rank).length;
   return (
-    <SummaryTile title="Season scoring" href={leagueHref(league.leagueKey, "power-rankings")}>
-      <Big>{total?.rank ? ordinal(total.rank) : "–"}</Big>
-      <Detail>{total ? `of ${total.of} in points scored` : "No season stats from Yahoo yet."}</Detail>
-      {perGame && (
-        <p className="mt-auto pt-4 text-sm">
-          <span className="font-medium tabular-nums">{perGame.value}</span> per game
-        </p>
-      )}
+    <SummaryTile title="Matchup Preview" href={href}>
+      <Big>
+        {better}-{worse}-{categories.length - better - worse}
+      </Big>
+      <Detail>by season category rank, vs {opponent}</Detail>
+      <CategoryBars
+        bars={categories.map(({ id, label, name, mine, theirs }) => ({
+          id,
+          label,
+          title: `${name}: you ${ordinal(mine.rank)}, ${opponent} ${ordinal(theirs.rank)}`,
+          outcome: mine.rank < theirs.rank ? "winning" : mine.rank > theirs.rank ? "losing" : "tied",
+        }))}
+      />
     </SummaryTile>
   );
 }

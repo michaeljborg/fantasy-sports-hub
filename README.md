@@ -44,11 +44,11 @@ Each team has a profile (`/my-leagues/<league>/teams/<number>`) with the same ta
 ### Weekly Matchup
 
 Your own teams, in all three sports.
-- **My Team:** this week's score, waivers and weakest categories, your roster's stats this week and this season, and your league rank per category
+- **My Team:** this week's score, lineup decisions, waivers and how your season compares with your opponent's, your roster's stats this week and this season, and your league rank per category
 - **Matchup Preview:** both teams' seasons side by side, as totals or per week
 - **Matchup Analysis** (category leagues, after the first full week): the predicted score with a worst and best case. Basketball adds an advanced prediction and sit / start recommendations.
 - **Live Matchup:** the score so far, categories grouped into Winning, Close and Losing, what it takes to flip the close ones, and games left
-- **Schedule:** for each day, how many players have a game, who won't fit in the lineup and who was benched. Pick a day to see its lineup. Football sets one lineup a week, so it lists starters who are hurt or on bye and who can replace them.
+- **Schedule:** for each day, how many players have a game, who won't fit in the lineup and who was benched. Pick a day to see its lineup. It also lists everyone who is hurt. Football sets one lineup a week, so it shows only the games and who is hurt or on bye.
 
 ## Setup
 
