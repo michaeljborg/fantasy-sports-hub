@@ -1,4 +1,4 @@
-import { Panel } from "@/components/dashboard/panel";
+import { Panel, PanelGroup } from "@/components/dashboard/panel";
 import { timeText } from "@/lib/my-teams/format";
 import { cn } from "@/lib/navigation";
 import type { Transaction, TransactionPlayer } from "@/lib/yahoo/team";
@@ -46,7 +46,7 @@ function Move({ player, teamKey }: { player: TransactionPlayer; teamKey: string 
 
 function TransactionItem({ t, teamKey }: { t: Transaction; teamKey: string }) {
   return (
-    <li className="grid grid-cols-[4.5rem_1fr] gap-3 border-t border-border py-3 first:border-t-0 sm:grid-cols-[6rem_1fr]">
+    <li className="grid grid-cols-[4.5rem_1fr] gap-3 border-t border-border-strong px-5 py-3 first:border-t-0 sm:grid-cols-[6rem_1fr] sm:px-6">
       <div>
         <p className="text-sm font-medium tabular-nums">{t.time ? timeText(t.time) : "–"}</p>
         <p className="text-xs text-fg-subtle">{TYPE_LABEL[t.type] ?? t.type}</p>
@@ -77,9 +77,13 @@ export function ActivityList({
   own?: boolean;
 }) {
   return (
-    <div className="space-y-6">
+    <PanelGroup>
       {own && pending.length > 0 && (
-        <Panel title="Pending" description="Waiver claims and trade offers that haven't gone through. Only you can see these.">
+        <Panel
+          title="Pending"
+          description="Waiver claims and trade offers that haven't gone through. Only you can see these."
+          flush
+        >
           <ul>
             {pending.map((t) => (
               <TransactionItem key={t.key} t={t} teamKey={teamKey} />
@@ -87,7 +91,7 @@ export function ActivityList({
           </ul>
         </Panel>
       )}
-      <Panel title="Moves" description="Adds, drops and trades this season, newest first.">
+      <Panel title="Moves" description="Adds, drops and trades this season, newest first." flush>
         {history.length ? (
           <ul>
             {history.map((t) => (
@@ -95,9 +99,9 @@ export function ActivityList({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-fg-muted">No adds, drops or trades yet this season.</p>
+          <p className="p-5 text-sm text-fg-muted sm:px-6">No adds, drops or trades yet this season.</p>
         )}
       </Panel>
-    </div>
+    </PanelGroup>
   );
 }

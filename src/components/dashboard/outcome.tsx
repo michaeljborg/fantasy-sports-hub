@@ -14,7 +14,7 @@ export const outcomeStyles: Record<
 export function OutcomeBadge({ outcome, className }: { outcome: Closeness; className?: string }) {
   const s = outcomeStyles[outcome];
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", s.soft, className)}>
+    <span className={cn("inline-flex items-center px-2 py-0.5 text-xs font-semibold ring-1 ring-inset", s.soft, className)}>
       {s.label}
     </span>
   );

@@ -1,4 +1,4 @@
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, LAST_CELL, Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { cn } from "@/lib/navigation";
 import { ordinal } from "@/lib/fantasy/format";
@@ -66,17 +66,18 @@ function DraftList({
   return (
     <Panel
       title="Draft picks"
+      flush
       description={[summary, `${kept} of ${picks.length} still on ${own ? "your" : "the"} roster`].filter(Boolean).join(". ") + "."}
     >
-      <div className="-mx-2 overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-fg-subtle">
-              <th className="w-14 px-2 py-2 font-medium">Round</th>
+              <th className={cn(FIRST_CELL, "w-20 px-2 py-2 font-medium")}>Round</th>
               <th className="w-14 px-2 py-2 font-medium">Pick</th>
               <th className="px-2 py-2 font-medium">Player</th>
               {auction && <th className="px-2 py-2 text-right font-medium">Cost</th>}
-              <th className="px-2 py-2 text-right font-medium">Now</th>
+              <th className={cn(LAST_CELL, "px-2 py-2 text-right font-medium")}>Now</th>
             </tr>
           </thead>
           <tbody>
@@ -84,8 +85,8 @@ function DraftList({
               const onRoster = rosterKeys.has(pick.playerKey);
               const name = pick.player?.name ?? pick.playerKey;
               return (
-                <tr key={`${pick.pick}-${pick.playerKey}`} className="border-t border-border">
-                  <td className="px-2 py-2 text-fg-muted tabular-nums">{pick.round ?? "–"}</td>
+                <tr key={`${pick.pick}-${pick.playerKey}`} className="border-t border-border-strong">
+                  <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{pick.round ?? "–"}</td>
                   <td className="px-2 py-2 text-fg-muted tabular-nums">{pick.pick ?? "–"}</td>
                   <td className="px-2 py-2">
                     <span className="flex min-w-[12rem] items-center gap-2.5">
@@ -103,10 +104,10 @@ function DraftList({
                   {auction && (
                     <td className="px-2 py-2 text-right tabular-nums">{pick.cost !== undefined ? `$${pick.cost}` : "–"}</td>
                   )}
-                  <td className="px-2 py-2 text-right">
+                  <td className={cn(LAST_CELL, "px-2 py-2 text-right")}>
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-xs font-medium",
+                        "px-2 py-0.5 text-xs font-medium whitespace-nowrap",
                         onRoster ? "bg-success/15 text-success" : "bg-surface-muted text-fg-subtle",
                       )}
                     >

@@ -56,6 +56,11 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Cost:** values are compared as Yahoo displays them, so percentages that tie after rounding count as ties. Only final regular-season weeks count, so it lags during the week. Points leagues can need a second call per week. If any week's stats are missing, win-loss is left out rather than shown incomplete.
 - **File:** `src/lib/my-leagues/power-rankings.ts`
 
+### 2.6 One panel style, shared with Weekly Matchup
+- **Decision:** My Teams, My Leagues and Weekly Matchup use one `Panel` (`src/components/dashboard/panel.tsx`): rounded outside, square inside, with the title in a gray strip and tables running edge to edge. `PanelGroup` joins related panels into one.
+- **Why:** separate rounded cards broke up pages that are mostly tables, and the three apps show the same kinds of data.
+- **Cost:** Draft Prep, the home page, menus and dialogs keep their rounded look, so `Segmented` and `TeamLogo` each have a prop for the other style.
+
 ## 3. Weekly Matchup
 
 ### 3.1 Totals, not per-game averages

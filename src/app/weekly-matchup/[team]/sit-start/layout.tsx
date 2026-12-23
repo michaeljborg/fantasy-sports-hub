@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { DataAge } from "@/components/my-teams/data-age";
 import { LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
-import { BenchedPanel, hasSchedule, SitStartFrame } from "@/components/weekly-matchup/sit-start";
+import { BenchedPanel, BenchedSkeleton, hasSchedule, SitStartFrame } from "@/components/weekly-matchup/sit-start";
 import { keysFromParams, type TeamParams } from "@/lib/my-teams/load";
 import { loadBenched, loadSitStart } from "@/lib/weekly-matchup/loaders";
 
@@ -28,7 +28,7 @@ async function Frame({ params, children }: { params: TeamParams; children: React
           slug={slug}
           benched={
             // On its own, so the other days' lineups it loads don't hold up the rest.
-            <Suspense fallback={<TabSkeleton />}>
+            <Suspense fallback={<BenchedSkeleton />}>
               <Benched teamKey={teamKey} leagueKey={leagueKey} />
             </Suspense>
           }

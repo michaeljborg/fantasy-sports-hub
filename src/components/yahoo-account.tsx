@@ -146,7 +146,7 @@ function TeamCard({ team }: { team: YahooTeam }) {
       title={`Open ${team.teamName} in My Teams`}
       className="flex h-16 items-center gap-3 rounded-xl border border-border bg-surface px-3 shadow-card transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5"
     >
-      <TeamLogo name={team.teamName} url={team.logoUrl} />
+      <TeamLogo name={team.teamName} url={team.logoUrl} rounded />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{team.teamName}</p>
         <p className="truncate text-sm text-fg-muted">{team.leagueName}</p>

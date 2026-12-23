@@ -74,14 +74,19 @@ export function SeasonStats({ stats, league, teamKey }: { stats: Stats | null; l
   if (!lines.length) return null;
 
   return (
-    <Panel title="Season stats" className="flex min-h-0 flex-col" bodyClassName="flex min-h-0 flex-col overflow-hidden">
+    <Panel
+      title="Season stats"
+      flush
+      className="flex min-h-0 flex-col"
+      bodyClassName="flex min-h-0 flex-col overflow-hidden"
+    >
       {/* Rows start at 2.5rem and shrink to fit the space beside Standings, so the list never scrolls. */}
-      <ul className="flex min-h-0 flex-col divide-y divide-border text-sm">
+      <ul className="flex min-h-0 flex-col divide-y divide-border-strong text-sm">
         {lines.map(({ id, label, name, value, rank, of }) => (
           <li
             key={id}
             title={name}
-            className="flex min-h-0 flex-[0_1_2.5rem] items-center justify-between gap-3 whitespace-nowrap"
+            className="flex min-h-0 flex-[0_1_2.5rem] items-center justify-between gap-3 px-5 whitespace-nowrap sm:px-6"
           >
             <span className="min-w-0 truncate text-fg-muted">{label}</span>
             <span className="flex shrink-0 items-baseline gap-3">

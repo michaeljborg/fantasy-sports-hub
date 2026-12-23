@@ -1,4 +1,4 @@
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, LAST_CELL, Panel } from "@/components/dashboard/panel";
 import { TeamCell } from "@/components/my-teams/standings";
 import { Empty } from "@/components/my-teams/states";
 import { InfoButton } from "@/components/ui/dialog";
@@ -135,6 +135,7 @@ export function PowerRankingsTable({
   return (
     <Panel
       title="Power Rankings"
+      flush
       titleAction={
         rows.length > 0 && (
           <InfoButton title="How Power Rankings work">
@@ -149,11 +150,11 @@ export function PowerRankingsTable({
         )
       }
     >
-      <div className="-mx-2 overflow-x-auto">
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[28rem] text-sm">
           <thead>
             <tr className="text-left text-xs text-fg-subtle">
-              <th className="w-10 px-2 py-2 font-medium">#</th>
+              <th className={cn(FIRST_CELL, "w-14 px-2 py-2 font-medium")}>#</th>
               <th className="px-2 py-2 font-medium">Team</th>
               <th
                 className="px-2 py-2 text-right font-medium whitespace-nowrap"
@@ -164,7 +165,7 @@ export function PowerRankingsTable({
               <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Pct</th>
               <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Wk {lastWeek}</th>
               <th className="hidden px-2 py-2 text-right font-medium whitespace-nowrap md:table-cell">Actual Record</th>
-              <th className="px-2 py-2 text-right font-medium">Standing</th>
+              <th className={cn(LAST_CELL, "px-2 py-2 text-right font-medium")}>Standing</th>
             </tr>
           </thead>
           <tbody>
@@ -178,11 +179,11 @@ export function PowerRankingsTable({
                   key={row.teamKey}
                   className={cn(
                     "border-t",
-                    belowCutoff ? "border-dashed border-fg/40" : "border-border",
+                    belowCutoff ? "border-dashed border-fg/40" : "border-border-strong",
                     yours && "bg-surface-muted font-semibold",
                   )}
                 >
-                  <td className="px-2 py-2 text-fg-muted tabular-nums">{row.seed}</td>
+                  <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{row.seed}</td>
                   <td className="px-2 py-2">
                     <TeamCell row={team} current={false} yours={yours} />
                   </td>
@@ -196,7 +197,7 @@ export function PowerRankingsTable({
                   <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums md:table-cell">
                     {team.record ? recordText(team.record) : "–"}
                   </td>
-                  <td className="px-2 py-2 text-right text-fg-muted tabular-nums">
+                  <td className={cn(LAST_CELL, "px-2 py-2 text-right text-fg-muted tabular-nums")}>
                     <Movement seed={row.seed} rank={team.rank} />
                   </td>
                 </tr>

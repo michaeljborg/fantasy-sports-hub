@@ -134,7 +134,7 @@ const pulse = "rounded-md bg-surface-muted motion-safe:animate-pulse";
 export function TeamHeaderSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading team" className="mt-5 flex items-center gap-4">
-      <div className={`size-16 shrink-0 rounded-2xl ${pulse}`} />
+      <div className="size-16 shrink-0 bg-surface-muted motion-safe:animate-pulse" />
       <div className="min-w-0">
         <div className="flex h-5 items-center">
           <div className={`h-3.5 w-36 ${pulse}`} />

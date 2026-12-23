@@ -1,4 +1,4 @@
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, Panel, PanelGroup } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { pointsText } from "@/lib/my-teams/format";
 import { groupOf, isOut } from "@/lib/my-teams/roster";
@@ -13,7 +13,7 @@ export function PlayerStatus({ player }: { player: RosterPlayer }) {
     <span
       title={player.statusFull ?? player.status}
       className={cn(
-        "rounded px-1 py-px text-[10px] leading-none font-bold",
+        "px-1 py-px text-[10px] leading-none font-bold",
         isOut(player.status) ? "bg-danger/15 text-danger" : "bg-warning/18 text-warning",
       )}
     >
@@ -57,35 +57,37 @@ function RosterList({
 }) {
   return (
     <div className="space-y-6">
-      {GROUPS.map((group) => {
-        const inGroup = players.filter((p) => groupOf(p.slot) === group.id);
-        if (!inGroup.length) return null;
+      <PanelGroup>
+        {GROUPS.map((group) => {
+          const inGroup = players.filter((p) => groupOf(p.slot) === group.id);
+          if (!inGroup.length) return null;
 
-        // Hockey splits skaters and goalies, which score different categories.
-        const types = sport === "hockey" ? [...new Set(inGroup.map((p) => p.positionType ?? ""))] : [""];
-        return (
-          <Panel key={group.id} title={group.title} description={`${inGroup.length} players`}>
-            <div className="space-y-6">
-              {types.map((type) => {
-                const rows = type ? inGroup.filter((p) => (p.positionType ?? "") === type) : inGroup;
-                const cols = points
-                  ? []
-                  : categories.filter((c) => !type || !c.positionTypes.length || c.positionTypes.includes(type));
-                return (
-                  <div key={type || "all"}>
-                    {types.length > 1 && (
-                      <h3 className="mb-2 text-sm font-semibold text-fg-muted">
-                        {POSITION_TYPE_LABEL[type] ?? type}
-                      </h3>
-                    )}
-                    <RosterTable players={rows} columns={cols} points={points} />
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
-        );
-      })}
+          // Hockey splits skaters and goalies, which score different categories.
+          const types = sport === "hockey" ? [...new Set(inGroup.map((p) => p.positionType ?? ""))] : [""];
+          return (
+            <Panel key={group.id} title={group.title} description={`${inGroup.length} player${inGroup.length === 1 ? "" : "s"}`} flush>
+              <div className="divide-y divide-border-strong">
+                {types.map((type) => {
+                  const rows = type ? inGroup.filter((p) => (p.positionType ?? "") === type) : inGroup;
+                  const cols = points
+                    ? []
+                    : categories.filter((c) => !type || !c.positionTypes.length || c.positionTypes.includes(type));
+                  return (
+                    <div key={type || "all"}>
+                      {types.length > 1 && (
+                        <h3 className="px-5 pt-4 pb-2 text-sm font-semibold text-fg-muted sm:px-6">
+                          {POSITION_TYPE_LABEL[type] ?? type}
+                        </h3>
+                      )}
+                      <RosterTable players={rows} columns={cols} points={points} />
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+          );
+        })}
+      </PanelGroup>
       <p className="text-xs text-fg-subtle">Season stats. Slots are for today&apos;s lineup.</p>
     </div>
   );
@@ -101,24 +103,24 @@ function RosterTable({
   points: boolean;
 }) {
   return (
-    <div className="-mx-2 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-fg-subtle">
-            <th className="w-12 px-2 py-2 font-medium">Slot</th>
+            <th className={cn(FIRST_CELL, "w-16 px-2 py-2 font-medium sm:w-20")}>Slot</th>
             <th className="px-2 py-2 font-medium">Player</th>
             {columns.map((c) => (
-              <th key={c.id} title={c.name} className="px-2 py-2 text-right font-medium whitespace-nowrap">
+              <th key={c.id} title={c.name} className="px-2 py-2 text-right font-medium whitespace-nowrap last:pr-5 sm:last:pr-6">
                 {c.label}
               </th>
             ))}
-            {points && <th className="px-2 py-2 text-right font-medium">Pts</th>}
+            {points && <th className="px-2 py-2 text-right font-medium last:pr-5 sm:last:pr-6">Pts</th>}
           </tr>
         </thead>
         <tbody>
           {players.map((p) => (
-            <tr key={p.playerKey} className="border-t border-border">
-              <td className="px-2 py-2 text-xs font-semibold text-fg-muted">{p.slot ?? "–"}</td>
+            <tr key={p.playerKey} className="border-t border-border-strong">
+              <td className={cn(FIRST_CELL, "px-2 py-2 text-xs font-semibold text-fg-muted")}>{p.slot ?? "–"}</td>
               <td className="px-2 py-2">
                 <span className="flex min-w-[12rem] items-center gap-2.5">
                   <TeamLogo name={p.name} url={p.headshotUrl} size="sm" />
@@ -135,12 +137,12 @@ function RosterTable({
                 </span>
               </td>
               {columns.map((c) => (
-                <td key={c.id} className="px-2 py-2 text-right text-fg-muted tabular-nums">
+                <td key={c.id} className="px-2 py-2 text-right text-fg-muted tabular-nums last:pr-5 sm:last:pr-6">
                   {p.stats[c.id] || "–"}
                 </td>
               ))}
               {points && (
-                <td className="px-2 py-2 text-right font-medium tabular-nums">
+                <td className="px-2 py-2 text-right font-medium tabular-nums last:pr-5 sm:last:pr-6">
                   {p.points !== undefined ? pointsText(p.points) : "–"}
                 </td>
               )}

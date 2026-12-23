@@ -32,7 +32,7 @@ export function Roster({
 }) {
   // Yahoo calls football points leagues "head", like category leagues, so check the standings too.
   if (isPointsLeague(league) || scoresPoints(league)) {
-    return <ViewPanel title="Roster" switchLabel="Roster stats" views={[pointsView(players, weekStats)]} />;
+    return <ViewPanel title="Roster" switchLabel="Roster stats" flush views={[pointsView(players, weekStats)]} />;
   }
 
   const view = (id: string, label: string, description: string, statsOf: StatsOf): PanelView => ({
@@ -43,7 +43,7 @@ export function Roster({
   });
   const season = view("season", "Season", "Season totals", (p) => p.stats);
   const week = weekStats && view("week", "This week", "Totals so far this week", (p) => weekStats[p.playerKey]?.stats);
-  return <ViewPanel title="Roster" switchLabel="Roster stats" views={week ? [week, season] : [season]} />;
+  return <ViewPanel title="Roster" switchLabel="Roster stats" flush views={week ? [week, season] : [season]} />;
 }
 
 function pointsView(players: RosterPlayer[], weekStats: Record<string, PlayerWeek> | null): PanelView {
@@ -84,10 +84,10 @@ function CategoryTables({
 
   const types = [...new Set(players.map((p) => p.positionType ?? ""))];
   return (
-    <div className="space-y-6">
+    <div className="divide-y divide-border-strong">
       {types.map((type) => (
         <div key={type}>
-          <h3 className="mb-2 text-sm font-semibold text-fg-muted">{POSITION_TYPE_LABEL[type] ?? type}</h3>
+          <h3 className="px-5 pt-4 pb-2 text-sm font-semibold text-fg-muted sm:px-6">{POSITION_TYPE_LABEL[type] ?? type}</h3>
           <RosterTable
             players={players.filter((p) => (p.positionType ?? "") === type)}
             columns={columnsOf(league.categories.filter((c) => !c.positionTypes.length || c.positionTypes.includes(type)))}
@@ -101,10 +101,10 @@ function CategoryTables({
 /** Starters, bench and injured list. The player column stays put while the stats scroll sideways. */
 function RosterTable({ players, columns }: { players: RosterPlayer[]; columns: Column[] }) {
   return (
-    <div className="-mx-5 overflow-x-auto sm:-mx-6">
+    <div className="overflow-x-auto">
       <table className="w-full text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-border text-xs text-fg-subtle">
+          <tr className="border-b border-border-strong text-xs text-fg-subtle">
             <th scope="col" className="w-16 py-2 pr-2 pl-5 text-left font-medium sm:w-20 sm:pl-6">
               Slot
             </th>
@@ -132,13 +132,13 @@ function RosterTable({ players, columns }: { players: RosterPlayer[]; columns: C
                 <th
                   colSpan={columns.length + 2}
                   scope="colgroup"
-                  className="bg-surface-muted/50 px-5 py-1.5 text-left text-xs font-semibold text-fg-muted sm:px-6"
+                  className="bg-surface-muted px-5 py-1.5 text-left text-xs font-semibold text-fg-muted sm:px-6"
                 >
                   {group.title}
                 </th>
               </tr>
               {rows.map((p) => (
-                <tr key={p.playerKey} className="border-b border-border last:border-0">
+                <tr key={p.playerKey} className="border-b border-border-strong last:border-0">
                   <td className="py-2 pr-2 pl-5 text-xs font-semibold text-fg-muted sm:pl-6">{p.slot ?? "–"}</td>
                   <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-normal">
                     <PlayerCell player={p} />

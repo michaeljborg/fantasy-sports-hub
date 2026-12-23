@@ -1,3 +1,4 @@
+import { PanelGroup } from "@/components/dashboard/panel";
 import { SummaryTile } from "@/components/dashboard/summary-tile";
 import { PlayerStatus } from "@/components/my-teams/roster-list";
 import { ordinal } from "@/lib/fantasy/format";
@@ -40,12 +41,12 @@ function Detail({ children }: { children: React.ReactNode }) {
 export function SummaryTiles({ data, teamKey, slug }: { data: MyTeamData; teamKey: string; slug: string }) {
   const { league, matchup, details } = data;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <PanelGroup className="sm:grid-cols-2 lg:grid-cols-4">
       <MatchupTile league={league} matchup={matchup} href={matchupHref(slug, "matchup")} />
       <SitStartTile data={data} href={matchupHref(slug, "sit-start")} />
       <WaiversTile league={league} details={details} href={sectionHref(slug, "activity")} />
       <PreviewTile data={data} teamKey={teamKey} href={matchupHref(slug, "matchup-preview")} />
-    </div>
+    </PanelGroup>
   );
 }
 
@@ -142,7 +143,7 @@ function CategoryBars({ bars }: { bars: { id: string; label: string; title: stri
     <ul className="mt-auto flex gap-1 pt-4">
       {bars.map(({ id, label, title, outcome }) => (
         <li key={id} title={title} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <span className={cn("h-1.5 w-full rounded-full", outcome ? OUTCOMES[outcome].fill : "bg-surface-muted")} />
+          <span className={cn("h-1.5 w-full", outcome ? OUTCOMES[outcome].fill : "bg-surface-muted")} />
           <span className="text-[9px] font-medium text-fg-subtle">{label}</span>
         </li>
       ))}

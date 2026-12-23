@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, LAST_CELL, Panel } from "@/components/dashboard/panel";
 import { TeamLogo } from "@/components/yahoo-ui";
 import { ordinal } from "@/lib/fantasy/format";
 import { pctText, pointsText, recordText } from "@/lib/my-teams/format";
@@ -9,9 +9,17 @@ import { teamSlug } from "@/lib/my-teams/slug";
 import { cn, NAV_FORWARD } from "@/lib/navigation";
 import type { LeagueInfo, StandingRow } from "@/lib/yahoo/team";
 
-export function Tile({ label, value, detail }: { label: string; value: React.ReactNode; detail?: React.ReactNode }) {
+export function Tile({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: React.ReactNode;
+  detail?: React.ReactNode;
+}) {
   return (
-    <div className="rounded-xl bg-surface-muted/60 px-4 py-3">
+    <div className="bg-surface-muted/60 px-4 py-3">
       <p className="text-xs text-fg-muted">{label}</p>
       <p className="mt-1 font-display text-2xl leading-none font-bold tabular-nums">{value}</p>
       {detail && <p className="mt-1 text-xs text-fg-subtle">{detail}</p>}
@@ -37,9 +45,9 @@ export function Standings({
   const playoffTeams = league.settings.usesPlayoff ? league.settings.numPlayoffTeams : undefined;
 
   return (
-    <Panel title="Standings">
+    <Panel title="Standings" flush>
       {me && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 px-5 pt-5 pb-3 sm:grid-cols-4 sm:px-6">
           <Tile
             label="Rank"
             value={me.rank ? ordinal(me.rank) : "–"}
@@ -105,19 +113,23 @@ function StandingsTable({
 }) {
   if (!rows.length) return null;
   const hasPoints = rows.some((r) => r.pointsFor !== undefined);
+  // The last column, unless the screen is wide enough for the points columns.
+  const streakCell = cn("px-2 py-2 text-right", LAST_CELL, hasPoints && "md:pr-2");
 
   return (
-    <div className="mt-5 -mx-2 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[28rem] text-sm">
         <thead>
           <tr className="text-left text-xs text-fg-subtle">
-            <th className="w-10 px-2 py-2 font-medium">#</th>
+            <th className={cn(FIRST_CELL, "w-14 px-2 py-2 font-medium")}>#</th>
             <th className="px-2 py-2 font-medium">Team</th>
             <th className="px-2 py-2 text-right font-medium">Record</th>
             <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Pct</th>
-            <th className="px-2 py-2 text-right font-medium">Streak</th>
+            <th className={cn(streakCell, "font-medium")}>Streak</th>
             {hasPoints && <th className="hidden px-2 py-2 text-right font-medium md:table-cell">For</th>}
-            {hasPoints && <th className="hidden px-2 py-2 text-right font-medium md:table-cell">Against</th>}
+            {hasPoints && (
+              <th className={cn(LAST_CELL, "hidden px-2 py-2 text-right font-medium md:table-cell")}>Against</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -135,11 +147,11 @@ function StandingsTable({
                 aria-current={current ? "true" : undefined}
                 className={cn(
                   "border-t",
-                  belowCutoff ? "border-dashed border-fg/40" : "border-border",
+                  belowCutoff ? "border-dashed border-fg/40" : "border-border-strong",
                   highlight && "bg-surface-muted font-semibold",
                 )}
               >
-                <td className="px-2 py-2 text-fg-muted tabular-nums">{row.rank ?? "–"}</td>
+                <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{row.rank ?? "–"}</td>
                 <td className="px-2 py-2">
                   <TeamCell row={row} current={current} yours={yours} />
                 </td>
@@ -147,14 +159,14 @@ function StandingsTable({
                 <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell">
                   {row.winPct !== undefined ? pctText(row.winPct) : "–"}
                 </td>
-                <td className="px-2 py-2 text-right text-fg-muted">{row.streak ?? "–"}</td>
+                <td className={cn(streakCell, "text-fg-muted")}>{row.streak ?? "–"}</td>
                 {hasPoints && (
                   <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums md:table-cell">
                     {row.pointsFor !== undefined ? pointsText(row.pointsFor) : "–"}
                   </td>
                 )}
                 {hasPoints && (
-                  <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums md:table-cell">
+                  <td className={cn(LAST_CELL, "hidden px-2 py-2 text-right text-fg-muted tabular-nums md:table-cell")}>
                     {row.pointsAgainst !== undefined ? pointsText(row.pointsAgainst) : "–"}
                   </td>
                 )}

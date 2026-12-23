@@ -8,11 +8,11 @@ type Row = { label: string; value?: React.ReactNode };
 
 function Facts({ rows }: { rows: Row[] }) {
   const shown = rows.filter((r) => r.value !== undefined && r.value !== null && r.value !== "");
-  if (!shown.length) return <p className="text-sm text-fg-muted">Nothing to show yet.</p>;
+  if (!shown.length) return <p className="p-5 text-sm text-fg-muted sm:px-6">Nothing to show yet.</p>;
   return (
-    <dl className="divide-y divide-border text-sm">
+    <dl className="divide-y divide-border-strong text-sm">
       {shown.map((r) => (
-        <div key={r.label} className="flex items-baseline justify-between gap-4 py-2">
+        <div key={r.label} className="flex items-baseline justify-between gap-4 px-5 py-2 sm:px-6">
           <dt className="text-fg-muted">{r.label}</dt>
           <dd className="text-right font-medium tabular-nums">{r.value}</dd>
         </div>
@@ -35,7 +35,7 @@ export function TeamStatus({
   const commissioners = details.managers.filter((m) => m.isCommissioner);
 
   return (
-    <Panel title={own ? "Your team" : "Team"}>
+    <Panel title={own ? "Your team" : "Team"} flush>
       <Facts
         rows={[
           { label: "Waiver priority", value: details.waiverPriority && ordinal(details.waiverPriority) },
@@ -83,7 +83,7 @@ export function TeamStatus({
 export function LeagueFacts({ league }: { league: LeagueInfo }) {
   const s = league.settings;
   return (
-    <Panel title="League">
+    <Panel title="League" flush>
       <Facts
         rows={[
           { label: "Scoring", value: scoringText(league) },
