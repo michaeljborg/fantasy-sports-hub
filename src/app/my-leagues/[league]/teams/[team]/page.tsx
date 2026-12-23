@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PanelGroup } from "@/components/dashboard/panel";
 import { DataAge } from "@/components/my-teams/data-age";
 import { LoadError } from "@/components/my-teams/states";
 import { TabSkeleton } from "@/components/my-teams/tab-skeleton";
@@ -51,11 +52,11 @@ async function Overview({ params }: { params: ProfileParams }) {
             <Standings league={league} teamKey={teamKey} myTeamKeys={myTeamKeys} />
           </div>
           {/* lg: as tall as Standings and no taller; Season stats rows shrink to fit. */}
-          <div className="flex flex-col gap-6 lg:[contain:size]">
-            <div className="shrink-0">
+          <div className="flex flex-col lg:[contain:size]">
+            <PanelGroup className="min-h-0 lg:auto-rows-[max-content_minmax(0,auto)]">
               <TeamStatus details={details} league={league} />
-            </div>
-            <SeasonStats stats={season} league={league} teamKey={teamKey} />
+              <SeasonStats stats={season} league={league} teamKey={teamKey} />
+            </PanelGroup>
           </div>
         </div>
       </div>

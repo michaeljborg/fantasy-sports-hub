@@ -39,9 +39,9 @@ export function SignInButton({ label = "Sign in with Yahoo" }: { label?: string 
 }
 
 const LOGO_SIZES = {
-  sm: { px: 32, className: "size-8 rounded-md text-xs" },
-  md: { px: 40, className: "size-10 rounded-lg text-base" },
-  lg: { px: 64, className: "size-16 rounded-2xl text-2xl" },
+  sm: { px: 32, className: "size-8 text-xs", radius: "rounded-md" },
+  md: { px: 40, className: "size-10 text-base", radius: "rounded-lg" },
+  lg: { px: 64, className: "size-16 text-2xl", radius: "rounded-2xl" },
 };
 
 /** A Yahoo team logo (or player headshot), with a two-letter fallback. */
@@ -49,12 +49,15 @@ export function TeamLogo({
   name,
   url,
   size = "md",
+  rounded,
 }: {
   name: string;
   url?: string;
   size?: keyof typeof LOGO_SIZES;
+  /** Rounded corners, for menus. Inside panels, logos are square. */
+  rounded?: boolean;
 }) {
-  const { px, className } = LOGO_SIZES[size];
+  const { px, className, radius } = LOGO_SIZES[size];
   if (url) {
     return (
       // Yahoo serves images from several CDNs; a plain <img> avoids an image-domain allowlist.
@@ -65,7 +68,7 @@ export function TeamLogo({
         width={px}
         height={px}
         loading="lazy"
-        className={cn("shrink-0 bg-surface-muted object-cover", className)}
+        className={cn("shrink-0 bg-surface-muted object-cover", className, rounded && radius)}
       />
     );
   }
@@ -75,6 +78,7 @@ export function TeamLogo({
       className={cn(
         "grid shrink-0 place-items-center bg-surface-muted font-display font-bold uppercase",
         className,
+        rounded && radius,
       )}
     >
       {name.slice(0, 2)}

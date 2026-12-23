@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, LAST_CELL, Panel } from "@/components/dashboard/panel";
 import { Segmented } from "@/components/draft/controls";
 import { cn } from "@/lib/navigation";
 
@@ -71,12 +71,15 @@ export function StatsTables({
   return (
     <Panel
       title="Stats"
+      flush
       controls={
-        views.length > 1 && <Segmented label="Stats view" options={views} value={view.id} onChange={setViewId} />
+        views.length > 1 && (
+          <Segmented label="Stats view" options={views} value={view.id} onChange={setViewId} square />
+        )
       }
     >
       {view.message ? (
-        <p className="py-6 text-sm text-fg-muted">{view.message}</p>
+        <p className="px-5 py-6 text-sm text-fg-muted sm:px-6">{view.message}</p>
       ) : (
         <StatsTable
           teams={sortTeams(teams, view, sort)}
@@ -86,7 +89,7 @@ export function StatsTables({
           onSort={(id) => setSort(nextSort(sort, id))}
         />
       )}
-      {view.note && <p className="mt-4 text-xs text-fg-subtle">{view.note}</p>}
+      {view.note && <p className="border-t border-border-strong px-5 py-3 text-xs text-fg-subtle sm:px-6">{view.note}</p>}
     </Panel>
   );
 }
@@ -110,13 +113,13 @@ function StatsTable({
   const pad = dense ? "px-1.5 py-2" : "px-2 py-2";
   // Stays put while the categories scroll sideways. The row sets the background it inherits.
   const sticky = "sticky left-0 z-10 bg-inherit";
-  const line = "border-l border-border";
+  const line = "border-l border-border-strong";
   const columns = [
     ...groups.flatMap((g, gi) => g.map((c, i) => ({ ...c, className: gi > 0 && i === 0 ? line : "" }))),
     ...(last ? [{ ...last, className: cn(line, "font-semibold") }] : []),
   ];
 
-  const heading = (column: StatsColumn, className: string, team = false) => {
+  const heading = (column: StatsColumn, className: string, { team = false, last = false } = {}) => {
     const active = sort?.id === column.id;
     const ascending = active && isAscending(sort, view);
     return (
@@ -132,7 +135,7 @@ function StatsTable({
           onClick={() => onSort(column.id)}
           className={cn(
             "w-full cursor-pointer transition-colors duration-150 hover:text-fg",
-            team ? "px-2 py-2 text-left" : cn(pad, "text-right"),
+            team ? cn(FIRST_CELL, "px-2 py-2 text-left") : cn(pad, "text-right", last && LAST_CELL),
             active && "text-fg",
           )}
         >
@@ -154,21 +157,21 @@ function StatsTable({
   };
 
   return (
-    <div className="-mx-2 overflow-x-auto">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-max text-sm">
         <thead className="text-xs text-fg-subtle">
           <tr className="bg-surface">
-            {heading({ id: TEAM, label: "Team", title: "Team name" }, sticky, true)}
-            {columns.map((c) => heading(c, c.className))}
+            {heading({ id: TEAM, label: "Team", title: "Team name" }, sticky, { team: true })}
+            {columns.map((c, i) => heading(c, c.className, { last: i === columns.length - 1 }))}
           </tr>
         </thead>
         <tbody>
           {teams.map((team) => (
             <tr
               key={team.key}
-              className={cn("border-t border-border", team.yours ? "bg-surface-muted font-semibold" : "bg-surface")}
+              className={cn("border-t border-border-strong", team.yours ? "bg-surface-muted font-semibold" : "bg-surface")}
             >
-              <td className={cn(sticky, "px-2 py-2")}>
+              <td className={cn(sticky, FIRST_CELL, "px-2 py-2")}>
                 <div className={cn("w-36", !dense && "sm:w-48")}>{team.cell}</div>
               </td>
               {columns.map((c) => (
@@ -176,6 +179,7 @@ function StatsTable({
                   key={c.id}
                   className={cn(
                     pad,
+                    "last:pr-5 sm:last:pr-6",
                     "text-right whitespace-nowrap tabular-nums",
                     dense && "text-xs",
                     c.className,

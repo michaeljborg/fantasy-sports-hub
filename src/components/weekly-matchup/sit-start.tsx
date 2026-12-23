@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Panel } from "@/components/dashboard/panel";
+import { Panel, PanelGroup } from "@/components/dashboard/panel";
 import { GROUPS } from "@/components/my-teams/roster-list";
 import { Empty } from "@/components/my-teams/states";
 import { sectionHref } from "@/lib/fantasy/sections";
@@ -39,12 +39,12 @@ export function SitStartFrame({
   return (
     <div className="space-y-6">
       {!football && <WeekStrip {...data} slug={slug} />}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">{children}</div>
-        <div className="space-y-6">
+        <PanelGroup>
           {!football && benched}
           <Injuries {...data} />
-        </div>
+        </PanelGroup>
       </div>
     </div>
   );
@@ -100,7 +100,7 @@ export function OtherDaySchedule({
 
 export function WarningTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="shrink-0 rounded bg-warning/18 px-1 py-px text-[10px] leading-none font-bold text-warning">
+    <span className="shrink-0 bg-warning/18 px-1 py-px text-[10px] leading-none font-bold text-warning">
       {children}
     </span>
   );
@@ -112,12 +112,12 @@ export function WarningTag({ children }: { children: React.ReactNode }) {
 export function BenchedPanel({ days }: { days: BenchedDay[] }) {
   const shown = days.filter((d) => !d.players || d.players.length);
   return (
-    <Panel title="Benched">
+    <Panel title="Benched" flush>
       {shown.length ? (
-        <ul className="-mx-5 overflow-hidden border-y border-border-strong text-sm sm:mx-0 sm:rounded-xl sm:border-x">
+        <ul className="text-sm">
           {shown.map(({ day, players }) => (
             <li key={day} className="border-t border-border-strong first:border-t-0">
-              <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-3">
+              <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-6">
                 {weekdayText(day)} {Number(day.slice(8))}
               </h3>
               {players ? (
@@ -125,7 +125,7 @@ export function BenchedPanel({ days }: { days: BenchedDay[] }) {
                   {players.map(({ player, game }) => (
                     <li
                       key={player.playerKey}
-                      className="flex items-center gap-3 border-t border-border-strong px-5 py-1.5 sm:px-3"
+                      className="flex items-center gap-3 border-t border-border-strong px-5 py-1.5 sm:px-6"
                     >
                       <PlayerCell player={player} width="min-w-0 flex-1" />
                       {game && <span className="font-display text-base font-semibold">{gameText(game)}</span>}
@@ -133,7 +133,7 @@ export function BenchedPanel({ days }: { days: BenchedDay[] }) {
                   ))}
                 </ul>
               ) : (
-                <p className="border-t border-border-strong px-5 py-2.5 text-fg-muted sm:px-3">
+                <p className="border-t border-border-strong px-5 py-2.5 text-fg-muted sm:px-6">
                   Couldn&apos;t load this day&apos;s lineup.
                 </p>
               )}
@@ -141,8 +141,16 @@ export function BenchedPanel({ days }: { days: BenchedDay[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-fg-muted">Nobody on your bench has a game this week.</p>
+        <p className="p-5 text-sm text-fg-muted sm:px-6">Nobody on your bench has a game this week.</p>
       )}
+    </Panel>
+  );
+}
+
+export function BenchedSkeleton() {
+  return (
+    <Panel title="Benched">
+      <div aria-busy="true" aria-label="Loading" className="h-40 bg-surface-muted motion-safe:animate-pulse" />
     </Panel>
   );
 }
@@ -154,12 +162,12 @@ export function BenchedPanel({ days }: { days: BenchedDay[] }) {
 function WeekStrip({ league, players, games, today, slug }: ScheduleData & { slug: string }) {
   const slots = startingSlots(league.rosterSlots).length;
   return (
-    <Panel title={`Week ${league.currentWeek}`}>
-      <ol className="-mx-5 grid grid-cols-7 overflow-hidden border-y border-fg/35 text-center sm:mx-0 sm:rounded-xl sm:border-x">
+    <Panel title={`Week ${league.currentWeek}`} flush>
+      <ol className="grid grid-cols-7 text-center">
         {lineupDays(players, league.rosterSlots, games).map((d) => {
           const href = dayHref(slug, d.day, today);
           return (
-            <li key={d.day} className="relative border-r border-fg/35 last:border-r-0">
+            <li key={d.day} className="relative border-r border-border-strong last:border-r-0">
               {d.sit > 0 && (
                 <span
                   aria-hidden
@@ -215,18 +223,18 @@ function Injuries({ league, players, games }: SitStartData) {
   const onBye = (p: RosterPlayer) => byes && isOnBye(p, games);
   const listed = players.filter((p) => p.status || onBye(p));
   return (
-    <Panel title="Injuries">
+    <Panel title="Injuries" flush>
       {listed.length ? (
-        <div className="-mx-5 overflow-hidden border-y border-border-strong text-sm sm:mx-0 sm:rounded-xl sm:border-x">
+        <div className="text-sm">
           {GROUPS.map((group) => {
             const rows = listed.filter((p) => groupOf(p.slot) === group.id);
             if (!rows.length) return null;
             return (
               <section key={group.id} className="border-t border-border-strong first:border-t-0">
-                <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-3">{group.title}</h3>
+                <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-6">{group.title}</h3>
                 <ul>
                   {rows.map((p) => (
-                    <li key={p.playerKey} className="border-t border-border-strong px-5 py-1.5 sm:px-3">
+                    <li key={p.playerKey} className="border-t border-border-strong px-5 py-1.5 sm:px-6">
                       <div className="flex items-center gap-3">
                         <PlayerCell player={p} width="min-w-0 flex-1" />
                         {onBye(p) && <WarningTag>Bye</WarningTag>}
@@ -240,7 +248,7 @@ function Injuries({ league, players, games }: SitStartData) {
           })}
         </div>
       ) : (
-        <p className="text-sm text-fg-muted">{byes ? "Nobody on your roster is hurt or on bye." : "Nobody on your roster is hurt."}</p>
+        <p className="p-5 text-sm text-fg-muted sm:px-6">{byes ? "Nobody on your roster is hurt or on bye." : "Nobody on your roster is hurt."}</p>
       )}
     </Panel>
   );
@@ -278,8 +286,8 @@ function GameGrid({
   const columns = days.length + (football ? 0 : 1);
 
   return (
-    <Panel title="Schedule">
-      <div className="-mx-5 overflow-x-auto border-y border-border-strong sm:mx-0 sm:rounded-xl sm:border-x">
+    <Panel title="Schedule" flush>
+      <div className="overflow-x-auto">
         {/* Separate borders, because collapsed ones don't move with the sticky column. */}
         <table
           className="w-full table-fixed border-separate border-spacing-0 text-sm"
@@ -341,7 +349,7 @@ function GameGrid({
                   <th
                     colSpan={columns + 1}
                     scope="colgroup"
-                    className="border-t border-border-strong bg-fg/10 px-5 py-1.5 text-left text-xs font-semibold sm:px-3"
+                    className="border-t border-border-strong bg-fg/10 px-5 py-1.5 text-left text-xs font-semibold sm:px-6"
                   >
                     {group.title}
                   </th>
@@ -378,7 +386,7 @@ function GameGrid({
 }
 
 /** The sticky first column. It takes the row's background, so the days slide under it. */
-const playerCell = "sticky left-0 z-10 w-48 border-r border-border-strong bg-inherit pr-2 pl-5 sm:w-64 sm:pl-3";
+const playerCell = "sticky left-0 z-10 w-48 border-r border-border-strong bg-inherit pr-2 pl-5 sm:w-64 sm:pl-6";
 
 const gameText = (game: Game) => `${game.home ? "" : "@"}${game.opponent}`;
 

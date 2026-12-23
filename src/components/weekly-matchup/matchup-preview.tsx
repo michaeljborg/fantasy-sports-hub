@@ -5,7 +5,7 @@ import { cn } from "@/lib/navigation";
 import type { MatchupPreviewData } from "@/lib/weekly-matchup/loaders";
 import { averagesPerWeek } from "@/lib/weekly-matchup/matchup";
 import type { LeagueInfo, SeasonStats } from "@/lib/yahoo/team";
-import { RankChart, rankedCategories } from "./season-profile";
+import { boxedTable, RankChart, rankedCategories } from "./season-profile";
 import { ViewPanel, type PanelView } from "./view-panel";
 
 type Side = { value: string; rank: number };
@@ -134,15 +134,15 @@ function Legend({ opponent }: { opponent: string }) {
 /** Your side on the left, theirs on the right. The better rank is in bold. */
 function CompareTable({ label, rows, opponent }: { label: string; rows: Row[]; opponent: string }) {
   return (
-    <table className="w-full table-fixed text-sm tabular-nums">
+    <table className={cn(boxedTable, "w-full table-fixed text-sm tabular-nums")}>
       <thead>
-        <tr className="border-b border-border text-xs text-fg-subtle">
-          <th scope="col" className="pb-2 text-left font-medium">You</th>
-          <th scope="col" className="w-24 pb-2 text-center font-medium">{label}</th>
-          <th scope="col" className="truncate pb-2 text-right font-medium">{opponent}</th>
+        <tr className="border-b border-border-strong bg-fg/10 text-xs text-fg-muted">
+          <th scope="col" className="py-2 text-left font-medium">You</th>
+          <th scope="col" className="w-24 py-2 text-center font-medium">{label}</th>
+          <th scope="col" className="truncate py-2 text-right font-medium">{opponent}</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody className="divide-y divide-border-strong">
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="py-2">

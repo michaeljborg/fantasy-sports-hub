@@ -33,7 +33,7 @@ async function LeagueOverview({ params }: { params: LeagueParams }) {
 
   return (
     <>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <Standings league={league} myTeamKeys={myTeamKeys} />
         </div>

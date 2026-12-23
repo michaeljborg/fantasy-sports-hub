@@ -1,5 +1,5 @@
 import { outcomeStyles } from "@/components/dashboard/outcome";
-import { Panel } from "@/components/dashboard/panel";
+import { FIRST_CELL, LAST_CELL, Panel, PanelGroup } from "@/components/dashboard/panel";
 import { recordText } from "@/lib/my-teams/format";
 import { cn } from "@/lib/navigation";
 import type { Closeness } from "@/lib/weekly-matchup/matchup";
@@ -35,7 +35,7 @@ export function Prediction({
           <Score label="Best case" record={best} />
         </dl>
       </Panel>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <PanelGroup className="lg:grid-cols-3">
         {groups.map((g) => (
           <CallsPanel
             key={g.outcome}
@@ -44,7 +44,7 @@ export function Prediction({
             calls={calls.filter((c) => outcomeOf(c) === g.outcome)}
           />
         ))}
-      </div>
+      </PanelGroup>
     </>
   );
 }
@@ -52,7 +52,7 @@ export function Prediction({
 function Score({ label, record, main }: { label: string; record: Record3; main?: boolean }) {
   const outcome = record.w > record.l ? "winning" : record.w < record.l ? "losing" : "close";
   return (
-    <div className={cn("flex flex-col justify-center rounded-xl px-2 py-4", main && "bg-surface-muted")}>
+    <div className={cn("flex flex-col justify-center px-2 py-4", main && "bg-surface-muted")}>
       <dt className="text-xs text-fg-muted sm:text-sm">{label}</dt>
       <dd>
         <span
@@ -74,38 +74,42 @@ function Score({ label, record, main }: { label: string; record: Record3; main?:
 /** Both teams' numbers, with the better one in bold. */
 function CallsPanel({ title, unit, calls }: { title: string; unit: string; calls: CategoryCall[] }) {
   return (
-    <Panel title={`${title} (${calls.length})`}>
+    <Panel title={`${title} (${calls.length})`} flush>
       {calls.length ? (
         <table className="w-full table-fixed text-sm tabular-nums">
           <thead>
-            <tr className="border-b border-border text-xs text-fg-subtle">
-              <th scope="col" className="pb-2 text-left font-medium">{unit}</th>
-              <th scope="col" className="pb-2 text-right font-medium">You</th>
-              <th scope="col" className="pb-2 text-right font-medium">Opponent</th>
+            <tr className="border-b border-border-strong text-xs text-fg-subtle">
+              <th scope="col" className={cn("py-2 text-left font-medium", FIRST_CELL)}>{unit}</th>
+              <th scope="col" className="py-2 text-right font-medium">You</th>
+              <th scope="col" className={cn("py-2 text-right font-medium", LAST_CELL)}>Opponent</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border-strong">
             {calls.map((c) => (
               <tr key={c.category.id}>
-                <th scope="row" title={c.category.name} className="py-2 text-left font-display text-lg leading-none font-bold">
+                <th
+                  scope="row"
+                  title={c.category.name}
+                  className={cn("py-2 text-left font-display text-lg leading-none font-bold", FIRST_CELL)}
+                >
                   {c.category.label}
                 </th>
                 <Average value={c.mine} better={c.lead > 0} />
-                <Average value={c.theirs} better={c.lead < 0} />
+                <Average value={c.theirs} better={c.lead < 0} last />
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-fg-muted">None</p>
+        <p className="px-5 py-4 text-sm text-fg-muted sm:px-6">None</p>
       )}
     </Panel>
   );
 }
 
-function Average({ value, better }: { value: string; better: boolean }) {
+function Average({ value, better, last }: { value: string; better: boolean; last?: boolean }) {
   return (
-    <td className={cn("py-2 text-right", better ? "font-semibold" : "text-fg-muted")}>
+    <td className={cn("py-2 text-right", better ? "font-semibold" : "text-fg-muted", last && LAST_CELL)}>
       {value}
       {better && <span className="sr-only"> (better)</span>}
     </td>

@@ -37,6 +37,7 @@ export async function AdvancedPrediction({ teamKey, leagueKey }: { teamKey: stri
       <ViewPanel
         title="Projected totals"
         switchLabel="Team"
+        flush
         views={[
           { id: "mine", label: "You", content: <TotalsTable team={mine} categories={categories} /> },
           { id: "theirs", label: "Opponent", content: <TotalsTable team={theirs} categories={categories} /> },
@@ -49,7 +50,7 @@ export async function AdvancedPrediction({ teamKey, leagueKey }: { teamKey: stri
 export function AdvancedPredictionSkeleton() {
   return (
     <Panel title="Advanced prediction">
-      <div aria-busy="true" aria-label="Loading" className="h-32 rounded-xl bg-surface-muted motion-safe:animate-pulse" />
+      <div aria-busy="true" aria-label="Loading" className="h-32 bg-surface-muted motion-safe:animate-pulse" />
     </Panel>
   );
 }
@@ -66,10 +67,10 @@ function TotalsTable({ team, categories }: { team: TeamProjection; categories: S
   const nameCell = "sticky left-0 z-10 bg-surface py-2 pr-2 pl-5 text-left sm:pl-6";
   return (
     <>
-      <div className="-mx-5 overflow-x-auto sm:-mx-6">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm tabular-nums">
           <thead>
-            <tr className="border-b border-border text-xs text-fg-subtle">
+            <tr className="border-b border-border-strong text-xs text-fg-subtle">
               <th scope="col" className={`${nameCell} font-medium`}>Player</th>
               <th scope="col" title="Games in a starting slot" className={`${cell} font-medium`}>Games</th>
               <th scope="col" title="Games on the bench, not counted" className={`${cell} font-medium`}>Benched</th>
@@ -82,7 +83,7 @@ function TotalsTable({ team, categories }: { team: TeamProjection; categories: S
           </thead>
           <tbody>
             {team.players.map(({ player, games, benched, totals }) => (
-              <tr key={player.playerKey} className="border-b border-border">
+              <tr key={player.playerKey} className="border-b border-border-strong">
                 <th scope="row" className={`${nameCell} font-normal`}>
                   <PlayerCell player={player} />
                 </th>
@@ -109,7 +110,7 @@ function TotalsTable({ team, categories }: { team: TeamProjection; categories: S
         </table>
       </div>
       {team.noAverages.length > 0 && (
-        <p className="mt-4 text-sm text-fg-muted">
+        <p className="border-t border-border-strong px-5 py-3 text-sm text-fg-muted sm:px-6">
           Not counted, no averages from Yahoo: {team.noAverages.map((p) => p.name).join(", ")}
         </p>
       )}

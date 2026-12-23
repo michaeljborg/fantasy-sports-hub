@@ -17,17 +17,17 @@ export function RecommendationsPanel({
 }) {
   const days = [...new Set(swaps.map((s) => s.day))];
   return (
-    <Panel title="Recommendations">
+    <Panel title="Recommendations" flush>
       {swaps.length ? (
         <>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <dl className="flex flex-wrap gap-x-6 gap-y-1 px-5 py-4 text-sm sm:px-6">
             <Score label="Predicted now" calls={now} />
             <Score label="With these changes" calls={after} />
           </dl>
-          <ul className="-mx-5 mt-4 overflow-hidden border-y border-border-strong text-sm sm:mx-0 sm:rounded-xl sm:border-x">
+          <ul className="border-t border-border-strong text-sm">
             {days.map((day) => (
               <li key={day} className="border-t border-border-strong first:border-t-0">
-                <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-3">
+                <h3 className="bg-fg/10 px-5 py-1.5 text-xs font-semibold sm:px-6">
                   {weekdayText(day)} {Number(day.slice(8))}
                 </h3>
                 <ul>
@@ -42,7 +42,7 @@ export function RecommendationsPanel({
           </ul>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">No changes. Nobody on your bench would help more than your starters.</p>
+        <p className="p-5 text-sm text-fg-muted sm:px-6">No changes. Nobody on your bench would help more than your starters.</p>
       )}
     </Panel>
   );
@@ -59,7 +59,7 @@ function Score({ label, calls }: { label: string; calls: ProjectedCategory[] }) 
 
 function Swap({ swap: { start, sit, idle, shuffle, effects } }: { swap: Recommendation }) {
   return (
-    <li className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-border-strong px-5 py-3 sm:px-3 md:grid-cols-[1fr_1fr_1.3fr] md:items-center">
+    <li className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-border-strong px-5 py-3 sm:px-6 md:grid-cols-[1fr_1fr_1.3fr] md:items-center">
       <Side label="Start" tone="text-success">
         <PlayerCell player={start} width="min-w-0 flex-1" />
       </Side>

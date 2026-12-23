@@ -89,18 +89,22 @@ export function RankChart({
   );
 }
 
+/** A table with a border of its own, next to a chart. */
+export const boxedTable =
+  "border border-border-strong [&_:is(td,th):first-child]:pl-3 [&_:is(td,th):last-child]:pr-3";
+
 function RankTable({ categories }: { categories: Ranked[] }) {
   return (
-    <table className="w-full text-sm tabular-nums">
+    <table className={cn(boxedTable, "w-full text-sm tabular-nums")}>
       <thead>
-        <tr className="border-b border-border text-xs text-fg-subtle">
-          <th scope="col" className="w-14 pb-2 text-left font-medium">Rank</th>
-          <th scope="col" className="pb-2 text-left font-medium">Category</th>
-          <th scope="col" className="w-16 pb-2 text-right font-medium">You</th>
-          <th scope="col" title="League average" className="w-16 pb-2 text-right font-medium">Average</th>
+        <tr className="border-b border-border-strong bg-fg/10 text-xs text-fg-muted">
+          <th scope="col" className="w-16 py-2 text-left font-medium">Rank</th>
+          <th scope="col" className="py-2 text-left font-medium">Category</th>
+          <th scope="col" className="w-20 py-2 text-right font-medium">You</th>
+          <th scope="col" title="League average" className="w-20 py-2 text-right font-medium">Average</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody className="divide-y divide-border-strong">
         {categories.map(({ category, value, rank, of, average }) => (
           <tr key={category.id}>
             <td className={cn("py-2 font-display text-2xl leading-none font-extrabold", tierText[tierOf(rank, of)])}>

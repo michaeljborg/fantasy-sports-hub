@@ -73,14 +73,21 @@ export function Segmented<T extends string>({
   value,
   onChange,
   label,
+  square,
 }: {
   options: { id: T; label: string }[];
   value: T;
   onChange: (id: T) => void;
   label: string;
+  /** Square corners with the choice filled in, for use in a Panel */
+  square?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-surface-muted p-0.5 text-xs">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("inline-flex bg-surface-muted text-xs", square ? "border border-border-strong" : "rounded-full p-0.5")}
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -89,8 +96,9 @@ export function Segmented<T extends string>({
           aria-checked={o.id === value}
           onClick={() => onChange(o.id)}
           className={cn(
-            "rounded-full px-3 py-1 font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 active:scale-95",
-            o.id === value ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg",
+            "px-3 py-1 font-medium whitespace-nowrap transition-[background-color,color,scale] duration-150 active:scale-95",
+            !square && "rounded-full",
+            o.id !== value ? "text-fg-muted hover:text-fg" : square ? "bg-brand text-brand-fg" : "bg-surface text-fg shadow-sm",
           )}
         >
           {o.label}

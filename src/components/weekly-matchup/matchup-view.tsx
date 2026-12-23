@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CategoryBar } from "@/components/dashboard/category-bar";
 import { OutcomeBadge, outcomeStyles } from "@/components/dashboard/outcome";
-import { Panel } from "@/components/dashboard/panel";
+import { Panel, PanelGroup } from "@/components/dashboard/panel";
 import { profileHref } from "@/lib/my-leagues/sections";
 import { pointsText, recordText } from "@/lib/my-teams/format";
 import { cn, NAV_FORWARD } from "@/lib/navigation";
@@ -34,14 +34,14 @@ export function MatchupView({ data }: { data: MatchupData }) {
   const scoreboard = points ? (
     gamesPanel
   ) : (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="grid min-w-0 content-start gap-6 lg:col-span-2">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      <PanelGroup className="lg:col-span-2">
         <Categories results={results} />
-      </div>
-      <div className="grid content-start gap-6">
+      </PanelGroup>
+      <PanelGroup>
         {!final && close.length > 0 && <FlipWatch close={close} />}
         {gamesPanel}
-      </div>
+      </PanelGroup>
     </div>
   );
 
@@ -166,8 +166,9 @@ function Categories({ results }: { results: CategoryResult[] }) {
 
 function FlipWatch({ close }: { close: CategoryResult[] }) {
   return (
-    <Panel title="Flip watch" description="Close categories and what it takes to swing them.">
-      <ul className="grid gap-3">
+    <Panel title="Flip watch">
+      <p className="text-sm text-fg-muted">Close categories and what it takes to swing them.</p>
+      <ul className="mt-4 grid gap-3">
         {close.map((r) => (
           <li key={r.category.id} className="flex items-baseline justify-between gap-3 text-sm">
             <span className="font-display text-lg font-bold">{r.category.label}</span>
@@ -191,8 +192,8 @@ function GamesLeft({ mine, theirs }: { mine: number; theirs: number }) {
       ].map((x) => (
         <div key={x.label} className="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-sm">
           <span className="text-fg-muted">{x.label}</span>
-          <span className="h-2 rounded-full bg-surface-muted">
-            <span className={cn("block h-full rounded-full", x.tone)} style={{ width: `${(x.n / max) * 100}%` }} />
+          <span className="h-2.5 bg-surface-muted">
+            <span className={cn("block h-full", x.tone)} style={{ width: `${(x.n / max) * 100}%` }} />
           </span>
           <span className="text-right font-mono tabular-nums">{x.n}</span>
         </div>

@@ -11,11 +11,13 @@ export function ViewPanel({
   title,
   switchLabel,
   views,
+  flush,
 }: {
   title: string;
   /** What the switcher changes, for screen readers */
   switchLabel: string;
   views: PanelView[];
+  flush?: boolean;
 }) {
   const [viewId, setViewId] = useState(views[0].id);
   const view = views.find((v) => v.id === viewId) ?? views[0];
@@ -23,8 +25,11 @@ export function ViewPanel({
     <Panel
       title={title}
       description={view.description}
+      flush={flush}
       controls={
-        views.length > 1 && <Segmented label={switchLabel} options={views} value={view.id} onChange={setViewId} />
+        views.length > 1 && (
+          <Segmented label={switchLabel} options={views} value={view.id} onChange={setViewId} square />
+        )
       }
     >
       {view.content}

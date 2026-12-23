@@ -45,7 +45,7 @@ Setup, apps and project layout: README.md. Read the matching doc before you chan
 - Yahoo fields are optional. Check real responses with `/api/yahoo/raw` (dev only); don't guess field names.
 - Default to Server Components; use `"use client"` only for interaction.
 - Use color tokens from `src/styles/theme.css`, never raw colors. Support light and dark.
-- Reuse `Panel`, `Empty`, `LoadError` and `TabSkeleton`.
+- Reuse `Panel`, `PanelGroup`, `Empty`, `LoadError` and `TabSkeleton`.
 - Show the Yahoo attribution wherever Yahoo data appears.
 - Draft Prep uses mock data; don't present it as real.
 

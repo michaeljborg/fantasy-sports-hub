@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "@/components/icons";
 import { NAV_FORWARD } from "@/lib/navigation";
 
-/** Clickable preview of another page, used on Weekly Matchup's My Team tab. */
+/** Clickable preview of another page, used on Weekly Matchup's My Team tab. Goes in a PanelGroup, which draws the frame. */
 export function SummaryTile({
   title,
   href,
@@ -16,13 +16,13 @@ export function SummaryTile({
     <Link
       href={href}
       transitionTypes={NAV_FORWARD}
-      className="group flex h-full flex-col rounded-card border border-border bg-surface p-5 shadow-card transition-[translate,scale,border-color] duration-300 ease-spring hover:-translate-y-0.5 hover:border-(--accent)/40 active:translate-y-0 active:scale-[0.985] active:duration-100"
+      className="group flex h-full flex-col -outline-offset-2 transition-colors duration-150 hover:bg-surface-muted/60"
     >
-      <span className="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted">
+      <span className="flex min-h-10 items-center justify-between gap-2 border-b border-border-strong bg-fg/10 px-5 py-1.5 font-display text-lg leading-tight font-bold uppercase">
         {title}
         <ArrowUpRightIcon className="size-4 text-fg-subtle transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-(--accent)" />
       </span>
-      <div className="mt-3 flex flex-1 flex-col">{children}</div>
+      <div className="flex flex-1 flex-col p-5">{children}</div>
     </Link>
   );
 }

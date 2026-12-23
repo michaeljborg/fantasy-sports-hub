@@ -21,10 +21,10 @@ export function CategoryBar({
   className?: string;
 }) {
   return (
-    <div className={cn("relative h-2 rounded-full bg-surface-muted", className)}>
+    <div className={cn("relative h-2.5 bg-surface-muted", className)}>
       <div
         className={cn(
-          "absolute inset-y-0 left-0 origin-left rounded-full",
+          "absolute inset-y-0 left-0 origin-left",
           outcomeStyles[outcome].fill,
           animate && "motion-safe:animate-fill",
         )}
