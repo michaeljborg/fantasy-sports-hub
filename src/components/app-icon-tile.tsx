@@ -32,7 +32,7 @@ export function AppIconTile({
       className={cn(
         "grid shrink-0 place-items-center text-(--accent)",
         plain
-          ? "[&_svg]:size-8"
+          ? "[&_svg]:size-6 sm:[&_svg]:size-7"
           : cn("bg-(--accent)/15 ring-1 ring-(--accent)/30 ring-inset", sizes[size]),
       )}
     >

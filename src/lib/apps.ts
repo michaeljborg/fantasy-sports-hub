@@ -14,7 +14,6 @@ export type FantasyApp = {
   href: string;
   tagline: string;
   description: string;
-  tags: string[];
   /** CSS color token for this app's accent (see src/styles/theme.css) */
   accent: string;
   /** "soon" apps are placeholder pages; the hub shows them as coming soon. */
@@ -34,7 +33,6 @@ export const apps: FantasyApp[] = [
     tagline: "Your Yahoo teams",
     description:
       "Switch between your Yahoo teams and see each one's standing, roster, draft picks and moves.",
-    tags: ["Standings", "Roster", "Draft"],
     accent: PRIMARY,
     status: "ready",
   },
@@ -46,7 +44,6 @@ export const apps: FantasyApp[] = [
     tagline: "Your Yahoo leagues",
     description:
       "See the standings and settings for each of your leagues, and open any team's profile.",
-    tags: ["Standings", "Team profiles"],
     accent: SECONDARY,
     status: "ready",
   },
@@ -58,7 +55,6 @@ export const apps: FantasyApp[] = [
     tagline: "Your team this week",
     description:
       "See this week's score, who on your roster is producing or hurt, and where your team ranks in the league.",
-    tags: ["Score", "Roster", "Season profile"],
     accent: PRIMARY,
     status: "ready",
   },
@@ -70,7 +66,6 @@ export const apps: FantasyApp[] = [
     tagline: "Football, hockey & basketball",
     description:
       "Run a mock draft against your rankings, track tiers and your watchlist, and plan pick-by-pick scenarios.",
-    tags: ["Rankings", "Tiers", "Draft scenarios"],
     accent: SECONDARY,
     status: "ready",
   },
@@ -82,7 +77,6 @@ export const apps: FantasyApp[] = [
     tagline: "League history",
     description:
       "Your league's champions, records and all-time bests in one place.",
-    tags: ["Champions", "Records"],
     accent: PRIMARY,
     status: "soon",
   },

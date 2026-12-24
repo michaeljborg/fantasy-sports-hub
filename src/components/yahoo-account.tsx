@@ -1,7 +1,6 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { SignInButton, SPORT_LABEL, SportIcon, TeamLogo, YAHOO_ATTRIBUTION } from "@/components/yahoo-ui";
-import { ordinal } from "@/lib/fantasy/format";
+import { SignInButton, SPORT_LABEL, SportIcon, TeamLogo } from "@/components/yahoo-ui";
 import { teamHref } from "@/lib/my-teams/sections";
 import { teamSlug } from "@/lib/my-teams/slug";
 import { NAV_FORWARD } from "@/lib/navigation";
@@ -87,10 +86,10 @@ export async function YahooAccount() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex items-center gap-4">
         <h2 className="text-sm font-semibold text-fg-muted">Your teams</h2>
-        <div className="hidden h-px flex-1 bg-fg/30 sm:block" />
-        <p className="inline-flex items-center gap-2 text-sm text-fg-muted">
+        <div className="h-px flex-1 bg-fg/30" />
+        <p className="hidden items-center gap-2 text-sm text-fg-muted sm:inline-flex">
           <span className="size-2 rounded-full bg-success" />
           Signed in{name ? ` as ${name}` : " with Yahoo"}
         </p>
@@ -98,24 +97,24 @@ export async function YahooAccount() {
       </div>
 
       {teams.length === 0 ? (
-        <p className="mt-6 text-fg-muted">
+        <p className="mt-3.5 text-fg-muted">
           No basketball, football or hockey teams this season on your Yahoo account. Join a
           league on Yahoo and it will show up here.
         </p>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="mt-3.5 space-y-2 sm:space-y-3">
           {[...bySport].map(([sport, sportTeams]) => (
             <section
               key={sport}
               aria-label={SPORT_LABEL[sport]}
-              className="grid grid-cols-[2rem_1fr] items-start gap-3 sm:gap-4"
+              className="grid grid-cols-[1.5rem_1fr] items-start gap-2 sm:grid-cols-[2rem_1fr] sm:gap-4"
             >
-              {/* h-16 = one card's height, so the icon lines up with the first row */}
-              <h3 className="flex h-16 items-center justify-center text-fg" title={SPORT_LABEL[sport]}>
-                <SportIcon sport={sport} className="size-7" />
+              {/* Same height as a card, so the icon lines up with the first row */}
+              <h3 className="flex h-14 items-center justify-center text-fg" title={SPORT_LABEL[sport]}>
+                <SportIcon sport={sport} className="size-6 sm:size-7" />
                 <span className="sr-only">{SPORT_LABEL[sport]}</span>
               </h3>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
                 {sportTeams.map((team) => (
                   <li key={team.teamKey}>
                     <TeamCard team={team} />
@@ -126,17 +125,12 @@ export async function YahooAccount() {
           ))}
         </div>
       )}
-
-      <p className="mt-6 text-xs text-fg-subtle">{YAHOO_ATTRIBUTION}</p>
     </div>
   );
 }
 
+/** Logo, team and league: the team's page has the rest. */
 function TeamCard({ team }: { team: YahooTeam }) {
-  const record = team.record
-    ? `${team.record.w}–${team.record.l}${team.record.t ? `–${team.record.t}` : ""}`
-    : undefined;
-
   return (
     <Link
       href={teamHref(teamSlug(team.teamKey))}
@@ -144,26 +138,14 @@ function TeamCard({ team }: { team: YahooTeam }) {
       prefetch
       transitionTypes={NAV_FORWARD}
       title={`Open ${team.teamName} in My Teams`}
-      className="flex h-16 items-center gap-3 rounded-xl border border-border bg-surface px-3 shadow-card transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5"
+      className="flex h-14 items-center gap-2 rounded-xl border border-border bg-surface px-2 shadow-card transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 sm:gap-3 sm:px-3"
     >
-      <TeamLogo name={team.teamName} url={team.logoUrl} rounded />
+      <TeamLogo name={team.teamName} url={team.logoUrl} size="sm" rounded />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{team.teamName}</p>
-        <p className="truncate text-sm text-fg-muted">{team.leagueName}</p>
-      </div>
-      <div className="shrink-0 text-right">
-        {team.rank ? (
-          <>
-            <p className="font-display text-xl leading-none font-bold">{ordinal(team.rank)}</p>
-            <p className="mt-1 text-xs text-fg-subtle tabular-nums">
-              {record ?? (team.leagueSize ? `of ${team.leagueSize}` : "")}
-            </p>
-          </>
-        ) : (
-          <p className="text-xs text-fg-subtle">
-            {team.leagueSize ? `${team.leagueSize} teams` : team.season}
-          </p>
-        )}
+        <p className="line-clamp-2 text-[0.8125rem] leading-[1.15] font-semibold wrap-break-word sm:line-clamp-1 sm:text-base sm:leading-tight">
+          {team.teamName}
+        </p>
+        <p className="truncate text-[0.6875rem] text-fg-muted sm:text-[0.8125rem]">{team.leagueName}</p>
       </div>
     </Link>
   );
@@ -179,19 +161,19 @@ const pulse = "rounded-xl bg-surface-muted motion-safe:animate-pulse";
 export function YahooAccountSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading your teams">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex items-center gap-4">
         <h2 className="text-sm font-semibold text-fg-muted">Your teams</h2>
-        <div className="hidden h-px flex-1 bg-fg/30 sm:block" />
-        <div className={`h-5 w-44 rounded-full ${pulse}`} />
+        <div className="h-px flex-1 bg-fg/30" />
+        <div className={`h-5 w-14 rounded-full sm:w-44 ${pulse}`} />
       </div>
-      <div className="mt-5 grid grid-cols-[2rem_1fr] items-start gap-3 sm:gap-4">
-        <div className="flex h-16 items-center justify-center">
-          <div className={`size-7 rounded-full ${pulse}`} />
+      <div className="mt-3.5 grid grid-cols-[1.5rem_1fr] items-start gap-2 sm:grid-cols-[2rem_1fr] sm:gap-4">
+        <div className="flex h-14 items-center justify-center">
+          <div className={`size-6 rounded-full sm:size-7 ${pulse}`} />
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {/* One card on phones, two on tablets, three on desktop: one full row of the real grid. */}
-          {["", "hidden sm:block", "hidden lg:block"].map((visibility, i) => (
-            <li key={i} className={`h-16 ${visibility} ${pulse}`} />
+        <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
+          {/* One full row of the real grid: two cards, three on desktop. */}
+          {["", "", "hidden lg:block"].map((visibility, i) => (
+            <li key={i} className={`h-14 ${visibility} ${pulse}`} />
           ))}
         </ul>
       </div>
