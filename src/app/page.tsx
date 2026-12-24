@@ -5,22 +5,22 @@ import { YAHOO_ATTRIBUTION } from "@/components/yahoo-ui";
 import { PageTransition } from "@/components/page-transition";
 import { apps } from "@/lib/apps";
 
+/** Kept compact so it fits one screen. With many teams it scrolls as usual. */
 export default function Home() {
   return (
     <PageTransition>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-20">
-        <section>
-          <h1 className="font-display text-4xl leading-[0.88] font-extrabold tracking-tight uppercase motion-safe:animate-rise sm:text-6xl lg:text-7xl">
-            Fantasy <span className="text-gradient-brand">Sports Hub</span>
-          </h1>
-          <div className="mt-8 [animation-delay:200ms] motion-safe:animate-rise">
-            <Suspense fallback={<YahooAccountSkeleton />}>
-              <YahooAccount />
-            </Suspense>
-          </div>
-        </section>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-4 pb-3.5 sm:gap-5 sm:px-6 sm:pt-6">
+        <h1 className="font-display text-[2rem] leading-[0.88] font-extrabold tracking-tight uppercase motion-safe:animate-rise sm:text-[3.5rem]">
+          Fantasy <span className="text-gradient-brand">Sports Hub</span>
+        </h1>
 
-        <section aria-labelledby="apps-heading" className="mt-8">
+        <div className="[animation-delay:200ms] motion-safe:animate-rise">
+          <Suspense fallback={<YahooAccountSkeleton />}>
+            <YahooAccount />
+          </Suspense>
+        </div>
+
+        <section aria-labelledby="apps-heading" className="flex-1">
           <div className="flex items-center gap-4">
             <h2 id="apps-heading" className="text-sm font-semibold text-fg-muted">
               Your apps
@@ -41,7 +41,7 @@ export default function Home() {
           </ul>
         </section>
 
-        <p className="mt-6 text-xs text-fg-subtle">{YAHOO_ATTRIBUTION}</p>
+        <p className="text-xs text-fg-subtle">{YAHOO_ATTRIBUTION}</p>
       </main>
     </PageTransition>
   );

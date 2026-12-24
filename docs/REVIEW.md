@@ -178,6 +178,11 @@ How it works: [YAHOO-DATA.md](YAHOO-DATA.md).
 - **Decision:** JavaScript positions the team and league switcher's menu under its button (`src/components/dashboard/team-switcher.tsx`).
 - **Why:** with CSS anchor positioning, it opened in the top-left corner because the anchor didn't resolve in the browser.
 
+### 5.7 The home page fits one screen
+- **Decision:** team cards show only the logo, team and league, and apps are slim buttons with an icon, name and tagline.
+- **Why:** the page is for getting to a team or app, and it used to take a scroll to reach the apps. Rank and record are one click away in My Teams.
+- **Cost:** full app descriptions only show inside each app. With many teams or a small window, the page still scrolls.
+
 ## Known risks
 
 | Risk | Impact | What to do |
