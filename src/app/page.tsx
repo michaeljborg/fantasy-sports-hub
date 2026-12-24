@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppCard } from "@/components/app-card";
 import { YahooAccount, YahooAccountSkeleton } from "@/components/yahoo-account";
+import { YAHOO_ATTRIBUTION } from "@/components/yahoo-ui";
 import { PageTransition } from "@/components/page-transition";
 import { apps } from "@/lib/apps";
 
@@ -39,6 +40,8 @@ export default function Home() {
             ))}
           </ul>
         </section>
+
+        <p className="mt-6 text-xs text-fg-subtle">{YAHOO_ATTRIBUTION}</p>
       </main>
     </PageTransition>
   );
