@@ -26,15 +26,15 @@ export default function Home() {
             </h2>
             <div className="h-px flex-1 bg-fg/30" />
           </div>
-          {/* auto-rows-fr: every card gets the same height, not just cards in the same row */}
-          <ul className="mt-6 grid auto-rows-fr gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5">
             {apps.map((app, i) => (
               <li
                 key={app.id}
-                className="motion-safe:animate-rise"
+                // Five cards: the last one fills its row until they all fit in one.
+                className="last:col-span-2 motion-safe:animate-rise lg:last:col-span-1"
                 style={{ animationDelay: `${240 + i * 60}ms` }}
               >
-                <AppCard app={app} number={i + 1} />
+                <AppCard app={app} />
               </li>
             ))}
           </ul>
