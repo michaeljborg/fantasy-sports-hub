@@ -14,13 +14,15 @@ const groups: { outcome: Closeness; title: string }[] = [
 
 const outcomeOf = ({ lead, tossUp }: CategoryCall): Closeness => (tossUp ? "close" : lead > 0 ? "winning" : "losing");
 
-/** A prediction: the worst, predicted and best score, then every category. Used by the basic and the advanced one. */
+/** A prediction: the worst, predicted and best score, then every category. Used by the basic, advanced and live ones. */
 export function Prediction({
   title,
+  description,
   unit,
   calls,
 }: {
   title: string;
+  description?: string;
   /** What the numbers cover, e.g. "Per week" */
   unit: string;
   calls: CategoryCall[];
@@ -28,7 +30,7 @@ export function Prediction({
   const { predicted, worst, best } = predict(calls);
   return (
     <>
-      <Panel title={title}>
+      <Panel title={title} description={description}>
         <dl className="grid grid-cols-3 gap-2 text-center sm:gap-4">
           <Score label="Worst case" record={worst} />
           <Score label="Predicted" record={predicted} main />

@@ -1,6 +1,6 @@
 # Advanced prediction
 
-How the advanced prediction on Matchup Analysis works. It's for basketball category leagues. Why it's built this way: [REVIEW](REVIEW.md), 3.8.
+How the advanced prediction on Matchup Analysis works, and the [live prediction](#live-prediction) on Live Matchup, which builds on it. Both are for basketball category leagues. Why it's built this way: [REVIEW](REVIEW.md), 3.8 and 3.10.
 
 ## The idea
 
@@ -45,11 +45,27 @@ Averaging players' percentages would count someone who takes 2 shots as much as 
 
 The team's FG% is 40 ÷ 104 = **.385**. Averaging the three percentages would give .417.
 
+## Live prediction
+
+The advanced prediction, with real results for the days that are over:
+
+> Your team has 412 points through Wednesday, and its starters project to 480 from Thursday on. The live prediction is 892.
+
+1. **Days that are over:** both teams' real totals for each day, as Yahoo counted them. Players dropped since then are included.
+2. **Today and the days left:** steps 1 to 4 above, for those days only.
+3. **Add the two.** Percentages add the makes and attempts of both parts first, then divide.
+4. **Compare and score it** as in steps 5 and 6, with the same margins.
+
+A day is over at 6:00 AM US Eastern the next morning, because late games run past midnight. **Today is projected in full, even once games have started,** so the score at the top of the tab can be ahead of what the prediction knows until the next morning.
+
+On the first day of the week it equals the advanced prediction. Once Yahoo has the week as final, it's hidden.
+
 ## Decisions
 
 | Decision | Why |
 |---|---|
-| Predict the full week, from averages only. Real results don't change it as the week goes on. | Get the simple case right first. Mid-week updates may come later. |
+| The advanced prediction covers the full week, from averages only. Real results only count in the live one. | One shows how the week should go, the other where it's heading. |
+| The live prediction switches from projected to real a whole day at a time | Yahoo doesn't say which of today's games are over, so mixing the two could count a game twice or not at all. |
 | Use each day's own lineup, not today's for the whole week | Who sits changes daily: a bench player on Monday often starts on Tuesday. |
 | Trust the lineup as set, even if a benched player would fit in an open slot | It's what will happen unless someone changes it. The prediction follows when they do. |
 | Same toss-up margins as the basic prediction | The two can be compared directly. |
@@ -59,6 +75,7 @@ The team's FG% is 40 ÷ 104 = **.385**. Averaging the three percentages would gi
 - **Lineups and injuries:** saved for up to an hour. Refresh fetches them again right away, so use it after changing your lineup in Yahoo. Past days are saved for the week.
 - **Averages:** saved for up to an hour. Refresh fetches them again, except copies under 5 minutes old.
 - **Schedule:** daily, so postponed games drop out.
+- **Results of finished days:** saved for the week. Refresh fetches them again, for example after a stat correction.
 
 Days that aren't set yet give a low prediction, because players with a game may still be on the bench. The **Benched** column under Projected totals shows how many games that is.
 
@@ -69,7 +86,7 @@ Days that aren't set yet give a low prediction, because players with a game may 
 - A player without season stats counts as nothing. The page names them under the totals (`noAverages`).
 - Averages cover the whole season: no recent form, opponent strength, rest days or changes in role.
 - Injured players who may return mid-week count for no games or, if questionable, for all of them.
-- The margins haven't been tested against past results.
+- The margins haven't been tested against past results. The live prediction uses the same ones all week, though less can change near the end.
 
 ## Where the data comes from
 
@@ -88,6 +105,8 @@ Endpoints and refresh times are in [YAHOO-DATA](YAHOO-DATA.md#every-read).
 - Yahoo rounds averages to one decimal. That's up to 10% off for a small one like 0.5 steals, and mostly evens out across a team.
 - Other percentages and ratios (3PT%, A/T) are left out of the prediction: they can't be added up, and their makes and attempts haven't been checked.
 
+**Results of finished days:** `getMatchupDayStats()`, one call per day for both teams. The read fails if it's not that day's stats, and the prediction does if a percentage comes without its makes and attempts. They use the same stat IDs as the averages.
+
 ## Code
 
 The algorithm is all in `src/lib/weekly-matchup/advanced-prediction.ts`: plain functions, with no Yahoo reads or UI.
@@ -95,16 +114,17 @@ The algorithm is all in `src/lib/weekly-matchup/advanced-prediction.ts`: plain f
 | Function | Does |
 |---|---|
 | `countGames(lineups, week)` | Step 2: the games each player starts and sits |
-| `projectTeam(roster, categories)` | Steps 3 and 4: each player's and the team's totals |
+| `projectTeam(roster, categories, soFar?)` | Steps 3 and 4: each player's and the team's totals. `soFar` is the live prediction's real totals. |
 | `compareProjections(categories, mine, theirs)` | Step 5: who wins each category, and the toss-ups |
 
 It borrows three shared rules: which slots are starters (`groupOf`), who is ruled out (`canStart` in `lineup.ts`), and the margins (`isClose` in `matchup.ts`). Step 6 is `predict()` in `prediction.ts`.
 
-The input is one `DayLineup` per day and team, then one `PlayerInput` per player: the games counted, and per-game averages by category ID, with percentages as makes and attempts. `loadAdvancedPrediction()` in `loaders.ts` puts it together, and `src/components/weekly-matchup/advanced-prediction.tsx` shows it.
+The input is one `DayLineup` per day and team, then one `PlayerInput` per player: the games counted, and per-game averages by category ID, with percentages as makes and attempts. `loadAdvancedPrediction()` in `loaders.ts` puts it together, and `src/components/weekly-matchup/advanced-prediction.tsx` shows it. For the live prediction, that's `loadLivePrediction()` and `live-prediction.tsx`; `addDays()` in `player-averages.ts` adds up the finished days.
 
 ## Later, maybe
 
-- Mid-week: real stats so far, plus averages for the games left.
+- Count today's finished games in the live prediction.
+- Narrow the live prediction's margins as fewer games are left.
 - Fill open slots on days that aren't set yet.
 - Recent form instead of the whole season.
 - Compare past predictions with results, and set the margins from that.

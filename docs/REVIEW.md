@@ -65,7 +65,7 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 
 ### 3.1 Totals, not per-game averages
 - **Decision:** the roster shows totals for the week and the season, and Matchup Preview compares totals or averages per week.
-- **Why:** Yahoo's saved totals have no games played. Per-game averages are a separate read, made only for the advanced prediction (3.8).
+- **Why:** Yahoo's saved totals have no games played. Per-game averages are a separate read, made only for the predictions (3.8, 3.10).
 - **Also:** the original mock-up had Waiver Wire and Trade Targets tabs. They were removed because there was nothing to base suggestions on.
 
 ### 3.2 Player stats always name their period (bug fix)
@@ -107,6 +107,11 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Decision:** a benched player is recommended when starting them raises the categories you'd win on average this week, not when their averages are better overall ([RECOMMENDATIONS.md](RECOMMENDATIONS.md)).
 - **Why:** in a category league, a player's worth depends on what's close. It reuses the advanced prediction, so the two can't disagree, and adds no Yahoo calls.
 - **Cost:** the spread and the smallest gain worth showing are judgment calls, not fitted to past results.
+
+### 3.10 Live prediction: real results a whole day at a time
+- **Decision:** Live Matchup adds up both teams' real stats for the days that are over and the advanced prediction for the rest ([ADVANCED-PREDICTION.md](ADVANCED-PREDICTION.md#live-prediction)). Finished days are read per day, not from the week's scoreboard.
+- **Why:** the scoreboard includes today's games so far, and projecting today on top of it would count them twice.
+- **Cost:** today's results count from the next morning. The tab makes up to 9 more Yahoo calls on a first visit; the lineups and averages are shared with Matchup Analysis.
 
 ## 4. Saved Yahoo data
 

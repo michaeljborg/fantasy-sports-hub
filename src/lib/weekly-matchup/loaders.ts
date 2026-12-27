@@ -6,12 +6,13 @@ import { cacheLife } from "next/cache";
 import { hasStats } from "@/lib/my-leagues/sections";
 import { loadMine, STALE_SECONDS } from "@/lib/my-teams/loaders";
 import { fallbackTo } from "@/lib/next-errors";
-import { gamesOf } from "@/lib/schedule";
+import { gamesOf, type WeekGames } from "@/lib/schedule";
 import { getMyTeams } from "@/lib/yahoo/api";
-import { easternToday } from "@/lib/yahoo/snapshots";
+import { easternToday, openDay } from "@/lib/yahoo/snapshots";
 import {
   currentWeekOf,
   getLeague,
+  getMatchupDayStats,
   getMatchupLineups,
   getRoster,
   getRosterAverages,
@@ -26,11 +27,12 @@ import {
   mapLimit,
   type LeagueInfo,
   type RosterPlayer,
+  type StatCategory,
 } from "@/lib/yahoo/team";
-import { compareProjections, countGames, projectTeam } from "./advanced-prediction";
+import { compareProjections, countGames, projectTeam, type DayLineup } from "./advanced-prediction";
 import { benchedOn, gamesLeft, startingSlots } from "./lineup";
 import { matchupOf, weeksPlayed } from "./matchup";
-import { averagesOf, projectable } from "./player-averages";
+import { addDays, averagesOf, projectable } from "./player-averages";
 import { recommend } from "./recommendations";
 
 /** The team in the URL, all your teams (for the switcher) and the week's dates. */
@@ -121,6 +123,33 @@ export async function loadMatchupPreview(teamKey: string, leagueKey: string) {
   });
 }
 
+/** The advanced and live predictions need stats that add up across players. */
+export const canProject = (league: LeagueInfo) => league.sport === "basketball" && isCategoryLeague(league);
+
+/** What both predictions start from. Null outside basketball category leagues, or without an opponent this week. */
+async function loadProjectedWeek(teamKey: string, leagueKey: string) {
+  const league = await getLeague(leagueKey);
+  const week = currentWeekOf(league);
+  if (!week || !canProject(league)) return null;
+  const thisWeek = await getThisWeek(teamKey, week, league.sport);
+  if (!thisWeek) return null;
+  const games = await loadWeekGames(league, teamKey, week);
+  if (!games) throw new Error("The week's game schedule is missing");
+  return { league, games, opponentKey: thisWeek.opponent.teamKey, categories: projectable(league.categories) };
+}
+
+/** Each player's games in these lineups, with their averages. */
+const rosterOf = (
+  lineups: DayLineup[],
+  games: WeekGames,
+  averages: Awaited<ReturnType<typeof getRosterAverages>>,
+  categories: StatCategory[],
+) =>
+  countGames(lineups, games).map((p) => ({
+    ...p,
+    perGame: averagesOf(averages[p.player.playerKey], categories),
+  }));
+
 /**
  * The advanced prediction on Matchup Analysis (docs/ADVANCED-PREDICTION.md), and
  * the sit / start recommendations worked out from it (docs/RECOMMENDATIONS.md).
@@ -132,16 +161,9 @@ export async function loadAdvancedPrediction(teamKey: string, leagueKey: string)
   "use cache: private";
   cacheLife({ stale: STALE_SECONDS });
   return loadMine(teamKey, leagueKey, async () => {
-    const league = await getLeague(leagueKey);
-    const week = currentWeekOf(league);
-    if (!week || league.sport !== "basketball" || !isCategoryLeague(league)) return null;
-    const thisWeek = await getThisWeek(teamKey, week, league.sport);
-    if (!thisWeek) return null;
-    const games = await loadWeekGames(league, teamKey, week);
-    if (!games) throw new Error("The week's game schedule is missing");
-
-    const categories = projectable(league.categories);
-    const opponentKey = thisWeek.opponent.teamKey;
+    const projected = await loadProjectedWeek(teamKey, leagueKey);
+    if (!projected) return null;
+    const { league, games, opponentKey, categories } = projected;
     const today = easternToday();
     // Every day is needed: a missing one would look like a day without games.
     const [lineups, myAverages, theirAverages] = await Promise.all([
@@ -153,14 +175,9 @@ export async function loadAdvancedPrediction(teamKey: string, leagueKey: string)
       getRosterAverages(opponentKey),
     ]);
     const lineupsOf = (key: string) => lineups.map(({ day, past, teams }) => ({ day, past, players: teams[key] }));
-    const rosterOf = (key: string, averages: typeof myAverages) =>
-      countGames(lineupsOf(key), games).map((p) => ({
-        ...p,
-        perGame: averagesOf(averages[p.player.playerKey], categories),
-      }));
-    const roster = rosterOf(teamKey, myAverages);
+    const roster = rosterOf(lineupsOf(teamKey), games, myAverages, categories);
     const mine = projectTeam(roster, categories);
-    const theirs = projectTeam(rosterOf(opponentKey, theirAverages), categories);
+    const theirs = projectTeam(rosterOf(lineupsOf(opponentKey), games, theirAverages, categories), categories);
     const slots = startingSlots(league.rosterSlots);
     return {
       categories,
@@ -171,6 +188,55 @@ export async function loadAdvancedPrediction(teamKey: string, leagueKey: string)
       recommendations: slots.length
         ? recommend({ lineups: lineupsOf(teamKey), week: games, roster, theirs, categories, slots })
         : null,
+    };
+  });
+}
+
+/**
+ * The live prediction on Live Matchup (docs/ADVANCED-PREDICTION.md): the advanced
+ * prediction, with both teams' real stats for the days that are over. Null when
+ * that one is. One Yahoo call per day, for the stats or the lineups, and one per
+ * team for the averages; lineups and averages are shared with the advanced one.
+ */
+export async function loadLivePrediction(teamKey: string, leagueKey: string) {
+  "use cache: private";
+  cacheLife({ stale: STALE_SECONDS });
+  return loadMine(teamKey, leagueKey, async () => {
+    const projected = await loadProjectedWeek(teamKey, leagueKey);
+    if (!projected) return null;
+    const { games, opponentKey, categories } = projected;
+    const open = openDay();
+    const hasGames = (day: string) =>
+      Object.values(games.games).some((list) => list.some((g) => games.days[g.day] === day));
+    const over = games.days.filter((day) => day < open);
+    const left = games.days.filter((day) => day >= open);
+    // Every day is needed: a missing one would look like a day without games.
+    const [played, lineups, myAverages, theirAverages] = await Promise.all([
+      mapLimit(over.filter(hasGames), 3, (day) => getMatchupDayStats(teamKey, opponentKey, day)),
+      mapLimit(left, 3, async (day) => ({ day, teams: await getMatchupLineups(teamKey, opponentKey, day, false) })),
+      getRosterAverages(teamKey),
+      getRosterAverages(opponentKey),
+    ]);
+    const project = (key: string, averages: typeof myAverages) =>
+      projectTeam(
+        rosterOf(
+          lineups.map(({ day, teams }) => ({ day, past: false, players: teams[key] })),
+          games,
+          averages,
+          categories,
+        ),
+        categories,
+        addDays(played.map((teams) => teams[key]), categories),
+      );
+    const mine = project(teamKey, myAverages);
+    const theirs = project(opponentKey, theirAverages);
+    return {
+      categories,
+      mine,
+      theirs,
+      calls: compareProjections(categories, mine, theirs),
+      /** Days with real results, and days still projected */
+      days: { over: over.length, left: left.length },
     };
   });
 }

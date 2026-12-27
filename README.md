@@ -12,7 +12,7 @@ Built with Next.js 16, React 19 and Tailwind CSS 4.
 | [YAHOO-DATA.md](docs/YAHOO-DATA.md) | Rules for reading from Yahoo, every endpoint, refresh times, sign-in |
 | [REVIEW.md](docs/REVIEW.md) | Past decisions and why, known risks, follow-ups |
 | [MATCHUP-RULES.md](docs/MATCHUP-RULES.md) | Weekly Matchup: likely win, toss-up or likely loss |
-| [ADVANCED-PREDICTION.md](docs/ADVANCED-PREDICTION.md) | Weekly Matchup: the prediction from each day's lineup |
+| [ADVANCED-PREDICTION.md](docs/ADVANCED-PREDICTION.md) | Weekly Matchup: the predictions from each day's lineup, before and during the week |
 | [RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md) | Weekly Matchup: who to start and sit |
 
 ## Apps
@@ -47,7 +47,7 @@ Your own teams, in all three sports.
 - **My Team:** this week's score, lineup decisions, waivers and how your season compares with your opponent's, your roster's stats this week and this season, and your league rank per category
 - **Matchup Preview:** both teams' seasons side by side, as totals or per week
 - **Matchup Analysis** (category leagues, after the first full week): the predicted score with a worst and best case. Basketball adds an advanced prediction and sit / start recommendations.
-- **Live Matchup:** the score so far, categories grouped into Winning, Close and Losing, what it takes to flip the close ones, and games left
+- **Live Matchup:** the score so far, a live prediction of the final score (basketball category leagues: real results plus projections for the days left), categories grouped into Winning, Close and Losing, what it takes to flip the close ones, and games left
 - **Schedule:** for each day, how many players have a game, who won't fit in the lineup and who was benched. Pick a day to see its lineup. It also lists everyone who is hurt. Football sets one lineup a week, so it shows only the games and who is hurt or on bye.
 
 ## Setup

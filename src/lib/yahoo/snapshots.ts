@@ -106,6 +106,12 @@ export function dayCutoff(now = new Date()) {
   return easternToUtc(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), CUTOFF_HOUR);
 }
 
+/**
+ * The day whose games count as not over yet: today in Eastern time, but
+ * yesterday until 06:00, because late games run past midnight.
+ */
+export const openDay = (now = new Date()) => easternToday(dayCutoff(now));
+
 /** The most recent cutoff among several sports (unknown sport: all of them). */
 function latestCutoff(sports: SportId[], now: Date) {
   const list = sports.length ? sports : ALL_SPORTS;

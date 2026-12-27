@@ -89,6 +89,7 @@ Read-only, from `https://fantasysports.yahooapis.com/fantasy/v2` ([docs](https:/
 | `getRosterAverages()` | `/team/{team}/roster/players/stats;type=average_season` | Per-game averages, with makes and attempts (`4.1/10.0`). Basketball only | Hourly | League |
 | `getRosterDay()` | `/team/{team}/roster;date={day}` | The lineup on a past day. Not football | Weekly | You |
 | `getMatchupLineups()` | `/teams;team_keys={team},{opponent}/roster;date={day}` | Both lineups on one day | Hourly; weekly once the day is over | You |
+| `getMatchupDayStats()` | `/teams;team_keys={team},{opponent}/stats;type=date;date={day}` | Both teams' stats on one finished day, with makes and attempts. Basketball only | Weekly | You |
 | `getDraft()` | `/team/{team}/draftresults`, then `/league/{league}/players;player_keys=…` (25 per call) | Draft picks and player names | Weekly | League |
 | `getMoves()` | `/league/{league}/transactions;types=add,drop,trade;team_key={team}` | Completed adds, drops and trades | Hourly | League |
 | `getPending()` | `/league/{league}/transactions;types=waiver,pending_trade;team_key={team}` | Pending claims and offers, your own team only | Hourly | You |
@@ -116,7 +117,7 @@ Loaders are `'use cache: private'`: the visitor's browser keeps each result for 
 | Home, after the weekly cutoff | About 4 per team, for each team's prefetched Overview |
 | Power Rankings or league Stats | About 20 for a full season, or twice that if scoreboards have no stats |
 | Weekly Matchup, My Team | Up to 7, plus one to ESPN per day of the week |
-| Live Matchup | The same, plus the opponent's roster |
+| Live Matchup | The same, plus the opponent's roster. Basketball adds up to 9 for the live prediction: one per day, for both teams' stats or lineups, and 2 for averages |
 | Matchup Analysis (basketball) | 9: one per day for both lineups, and 2 for averages |
 | Schedule | Up to 6 for other days' lineups |
 

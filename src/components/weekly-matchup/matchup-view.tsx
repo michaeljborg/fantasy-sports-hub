@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { CategoryBar } from "@/components/dashboard/category-bar";
 import { OutcomeBadge, outcomeStyles } from "@/components/dashboard/outcome";
 import { Panel, PanelGroup } from "@/components/dashboard/panel";
 import { profileHref } from "@/lib/my-leagues/sections";
 import { pointsText, recordText } from "@/lib/my-teams/format";
 import { cn, NAV_FORWARD } from "@/lib/navigation";
-import type { MatchupData } from "@/lib/weekly-matchup/loaders";
+import { canProject, type MatchupData } from "@/lib/weekly-matchup/loaders";
 import { compareCategories, type CategoryResult, type Closeness } from "@/lib/weekly-matchup/matchup";
 import { scoresPoints, type LeagueInfo } from "@/lib/yahoo/team";
+import { PredictionSkeleton } from "./advanced-prediction";
+import { LivePrediction, LiveTotals } from "./live-prediction";
 
 const groups: { outcome: Closeness; title: string }[] = [
   { outcome: "winning", title: "Winning" },
@@ -15,7 +18,10 @@ const groups: { outcome: Closeness; title: string }[] = [
   { outcome: "losing", title: "Losing" },
 ];
 
-/** The Live Matchup tab: the score, each category (category leagues), and the games left. */
+/**
+ * The Live Matchup tab: the score, where it's heading (basketball), each category
+ * (category leagues), and the games left.
+ */
 export function MatchupView({ data }: { data: MatchupData }) {
   const { league, matchup, final, gamesLeft } = data;
   const points = scoresPoints(league);
@@ -45,10 +51,23 @@ export function MatchupView({ data }: { data: MatchupData }) {
     </div>
   );
 
+  // A final score has nothing left to predict. These load on their own, so they don't hold up the score.
+  const live = !final && canProject(league) && { teamKey: matchup.mine.teamKey, leagueKey: league.leagueKey };
+
   return (
     <div className="space-y-6">
       <ScoreHeader data={data} results={results} points={points} />
+      {live && (
+        <Suspense fallback={<PredictionSkeleton title="Live prediction" />}>
+          <LivePrediction {...live} />
+        </Suspense>
+      )}
       {scoreboard}
+      {live && (
+        <Suspense>
+          <LiveTotals {...live} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ For each category, compare both teams' weekly averages this season:
 
 "Better" follows the league's settings, so fewer turnovers is better. A category is left out if either team has no season value.
 
-The advanced prediction uses the same rules on each team's projected totals: [ADVANCED-PREDICTION](ADVANCED-PREDICTION.md).
+The advanced and live predictions use the same rules on each team's projected totals: [ADVANCED-PREDICTION](ADVANCED-PREDICTION.md).
 
 ## The margin
 
@@ -66,7 +66,7 @@ The Live Matchup tab uses the same margins on this week's actual numbers instead
 ## What the rules ignore
 
 - Injuries, roster moves and games this week
-- The score so far (Matchup Analysis) or the days left (Live Matchup)
+- The score so far (Matchup Analysis) or the days left (Winning, Close and Losing on Live Matchup). The live prediction counts both.
 - How much a stat swings from week to week. Real weeks vary more than these margins, so the final score can land outside the worst and best case.
 
 ## Changing them

@@ -451,6 +451,26 @@ async function fetchLineups(teamKeys: string[], day: string): Promise<Record<str
   );
 }
 
+/**
+ * Several teams' stats on one day, by team key: what counted for the matchup.
+ * Includes display-only stats: basketball's makes and attempts, e.g. "41/88".
+ */
+async function fetchDayStats(teamKeys: string[], day: string): Promise<Record<string, Record<string, string>>> {
+  const content = await yahooGet(`/teams;team_keys=${teamKeys.join(",")}/stats;type=date;date=${day}`);
+  const teams = list(content.teams, "team").map(fields);
+  return Object.fromEntries(
+    teamKeys.map((key) => {
+      const team = teams.find((t) => str(t.team_key) === key);
+      const stats = fields(team?.team_stats);
+      // Another period's stats would look plausible and be counted once per day.
+      if (str(stats.coverage_type) !== "date" || (str(stats.date) ?? day) !== day) {
+        throw new Error(`Yahoo didn't send the team stats for ${day}`);
+      }
+      return [key, statsOf(stats)];
+    }),
+  );
+}
+
 /** The lineup on one day ("YYYY-MM-DD"), without stats. */
 async function fetchRosterDay(teamKey: string, day: string): Promise<RosterPlayer[]> {
   const content = await yahooGet(`/team/${teamKey}/roster;date=${day}`);
@@ -855,6 +875,16 @@ export const getMatchupLineups = cache((teamKey: string, opponentKey: string, da
       sport: "basketball",
     },
     () => fetchLineups([teamKey, opponentKey], day),
+  ),
+);
+
+/**
+ * Your team's stats and your opponent's on one finished day, in one call.
+ * Weekly: only ask for days before `openDay`, or a half-played day is kept.
+ */
+export const getMatchupDayStats = cache((teamKey: string, opponentKey: string, day: string) =>
+  leagueRead({ kind: "matchup-day-stats", key: `${teamKey}:d${day}`, tier: "weekly", sport: "basketball" }, () =>
+    fetchDayStats([teamKey, opponentKey], day),
   ),
 );
 

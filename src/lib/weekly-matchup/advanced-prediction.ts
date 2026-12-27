@@ -1,7 +1,8 @@
 /**
  * The advanced prediction: each player's per-game averages × the games they start
  * this week, added up per team and compared. Explained in docs/ADVANCED-PREDICTION.md;
- * update it when you change a rule here.
+ * update it when you change a rule here. The live prediction is the same, with
+ * real results for the days that are over (`soFar`).
  *
  * Pure functions only: no Yahoo reads and no UI, so the algorithm can change on
  * its own. The caller turns Yahoo's data into `PlayerInput`.
@@ -40,6 +41,8 @@ export type PlayerInput = PlayerGames & {
 export type PlayerProjection = PlayerGames & { totals: Record<string, number | Shots> };
 
 export type TeamProjection = {
+  /** Live prediction: the team's real totals on the days that are over, included in `totals` */
+  soFar?: Record<string, number | Shots>;
   /** By category ID. A percentage without attempts is left out. */
   totals: Record<string, number>;
   /** Everyone who starts or sits a game, with their totals for the week */
@@ -77,8 +80,12 @@ const times = (average: number | Shots, games: number) =>
     ? average * games
     : { made: average.made * games, attempted: average.attempted * games };
 
-/** One team's totals for the week. */
-export function projectTeam(roster: PlayerInput[], categories: StatCategory[]): TeamProjection {
+/** One team's totals for the week: the players' projections, plus what the team already has. */
+export function projectTeam(
+  roster: PlayerInput[],
+  categories: StatCategory[],
+  soFar?: TeamProjection["soFar"],
+): TeamProjection {
   const players = roster.flatMap(({ player, games, benched, perGame }) =>
     perGame
       ? [
@@ -96,7 +103,7 @@ export function projectTeam(roster: PlayerInput[], categories: StatCategory[]): 
 
   const totals: TeamProjection["totals"] = {};
   for (const { id } of categories) {
-    const values = players.map((p) => p.totals[id]).filter((v) => v !== undefined);
+    const values = [soFar?.[id], ...players.map((p) => p.totals[id])].filter((v) => v !== undefined);
     const shots = values.filter((v) => typeof v !== "number");
     if (shots.length) {
       // All makes over all attempts: averaging the players' percentages would
@@ -107,8 +114,12 @@ export function projectTeam(roster: PlayerInput[], categories: StatCategory[]): 
       totals[id] = values.reduce<number>((sum, v) => sum + (typeof v === "number" ? v : 0), 0);
     }
   }
-  return { totals, players, noAverages: roster.filter((p) => !p.perGame && p.games > 0).map((p) => p.player) };
+  return { soFar, totals, players, noAverages: roster.filter((p) => !p.perGame && p.games > 0).map((p) => p.player) };
 }
+
+/** Whether the category is worked out from makes and attempts. */
+export const isPercentage = ({ soFar, players }: TeamProjection, id: string) =>
+  [soFar, ...players.map((p) => p.totals)].some((totals) => typeof totals?.[id] === "object");
 
 export type ProjectedCategory = {
   category: StatCategory;
@@ -130,10 +141,10 @@ export function compareProjections(
   return categories.flatMap((category) => {
     const [x, y] = [mine.totals[category.id], theirs.totals[category.id]];
     if (x === undefined || y === undefined) return [];
-    const isPercentage = [mine, theirs].some((t) => t.players.some((p) => typeof p.totals[category.id] === "object"));
+    const percentage = [mine, theirs].some((t) => isPercentage(t, category.id));
     // Rounded, so float noise can't decide a tie.
     const sign = Math.sign(Number((x - y).toFixed(6))) * (category.higherIsBetter ? 1 : -1);
     const lead = sign > 0 ? 1 : sign < 0 ? -1 : 0;
-    return [{ category, mine: x, theirs: y, lead, tossUp: isClose(x, y, !isPercentage), isPercentage }];
+    return [{ category, mine: x, theirs: y, lead, tossUp: isClose(x, y, !percentage), isPercentage: percentage }];
   });
 }
