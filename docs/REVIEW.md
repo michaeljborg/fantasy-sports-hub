@@ -62,9 +62,9 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Cost:** Draft Prep, the home page, menus and dialogs keep their rounded look, so `Segmented` and `TeamLogo` each have a prop for the other style.
 
 ### 2.7 On phones, tables fit the screen instead of scrolling sideways
-- **Decision:** below 640px, standings show one line per team: rank, name, record and win percentage.
-- **Why:** the table ran off the right edge with nothing to show it: records were cut in half.
-- **Cost:** phones leave out managers and the streak. Long team names are cut off.
+- **Decision:** below 640px, standings and power rankings show one line per team: rank, name, record and win percentage.
+- **Why:** these tables ran off the right edge with nothing to show it: records were cut in half.
+- **Cost:** phones leave out managers, the streak and power rankings' real standing (its arrow moves next to the rank). Long team names are cut off.
 
 ## 3. Weekly Matchup
 

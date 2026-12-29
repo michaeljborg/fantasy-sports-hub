@@ -1,5 +1,5 @@
 import { FIRST_CELL, LAST_CELL, Panel } from "@/components/dashboard/panel";
-import { TeamCell } from "@/components/my-teams/standings";
+import { COMPACT_CELL, COMPACT_TEAM_CELL, TeamCell } from "@/components/my-teams/standings";
 import { Empty } from "@/components/my-teams/states";
 import { InfoButton } from "@/components/ui/dialog";
 import { ordinal } from "@/lib/fantasy/format";
@@ -9,27 +9,24 @@ import { cn } from "@/lib/navigation";
 import { scoresPoints, type LeagueInfo } from "@/lib/yahoo/team";
 
 /** Seed vs. real standing: ▲2 when the power seed is two spots better than the standings. */
-function Movement({ seed, rank }: { seed: number; rank?: number }) {
-  if (!rank) return <span className="text-fg-subtle">–</span>;
+function Movement({ seed, rank, className }: { seed: number; rank: number; className?: string }) {
   const diff = rank - seed;
   return (
-    <span className="inline-flex items-baseline justify-end gap-1.5">
-      <span>{ordinal(rank)}</span>
-      <span
-        title={
-          diff > 0
-            ? `${diff} spot${diff === 1 ? "" : "s"} higher in the power rankings`
-            : diff < 0
-              ? `${-diff} spot${diff === -1 ? "" : "s"} lower in the power rankings`
-              : "Same spot in both"
-        }
-        className={cn(
-          "min-w-[2.25rem] text-xs font-medium",
-          diff > 0 ? "text-success" : diff < 0 ? "text-danger" : "text-fg-subtle",
-        )}
-      >
-        {diff > 0 ? `▲${diff}` : diff < 0 ? `▼${-diff}` : "–"}
-      </span>
+    <span
+      title={
+        diff > 0
+          ? `${diff} spot${diff === 1 ? "" : "s"} higher in the power rankings`
+          : diff < 0
+            ? `${-diff} spot${diff === -1 ? "" : "s"} lower in the power rankings`
+            : "Same spot in both"
+      }
+      className={cn(
+        "font-medium",
+        diff > 0 ? "text-success" : diff < 0 ? "text-danger" : "text-fg-subtle",
+        className,
+      )}
+    >
+      {diff > 0 ? `▲${diff}` : diff < 0 ? `▼${-diff}` : "–"}
     </span>
   );
 }
@@ -53,7 +50,7 @@ function HowItWorks({
   const categories = league.categories.length;
   const heading = "font-semibold text-fg";
   const columns = [
-    ["#", "Power Rankings seed. 1 is the best all-play win percentage."],
+    ["#", "Power Rankings seed. 1 is the best all-play win percentage. On phones, the arrow next to it is the one from Standing."],
     ["Team", "Team name and manager. Your team is highlighted."],
     ["All-play Record", "Season total of those weekly results: wins–losses, then ties if there are any."],
     ["Pct", "All-play win percentage. This sets the order."],
@@ -151,21 +148,21 @@ export function PowerRankingsTable({
       }
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-sm">
+        <table className="w-full sm:min-w-[28rem] text-sm">
           <thead>
             <tr className="text-left text-xs text-fg-subtle">
-              <th className={cn(FIRST_CELL, "w-14 px-2 py-2 font-medium")}>#</th>
-              <th className="px-2 py-2 font-medium">Team</th>
+              <th className={cn(COMPACT_CELL, FIRST_CELL, "font-medium sm:w-14")}>#</th>
+              <th className={cn(COMPACT_TEAM_CELL, "font-medium")}>Team</th>
               <th
-                className="px-2 py-2 text-right font-medium whitespace-nowrap"
+                className={cn(COMPACT_CELL, "text-right font-medium whitespace-nowrap")}
                 title="Season record against every team, every week"
               >
-                All-play Record
+                All-play<span className="max-sm:hidden"> Record</span>
               </th>
-              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Pct</th>
+              <th className={cn(COMPACT_CELL, "pr-5 text-right font-medium sm:pr-2")}>Pct</th>
               <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Wk {lastWeek}</th>
               <th className="hidden px-2 py-2 text-right font-medium whitespace-nowrap md:table-cell">Actual Record</th>
-              <th className={cn(LAST_CELL, "px-2 py-2 text-right font-medium")}>Standing</th>
+              <th className={cn(LAST_CELL, "hidden px-2 py-2 text-right font-medium sm:table-cell")}>Standing</th>
             </tr>
           </thead>
           <tbody>
@@ -183,12 +180,17 @@ export function PowerRankingsTable({
                     yours && "bg-surface-muted font-semibold",
                   )}
                 >
-                  <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{row.seed}</td>
-                  <td className="px-2 py-2">
-                    <TeamCell row={team} current={false} yours={yours} />
+                  <td className={cn(COMPACT_CELL, FIRST_CELL, "text-fg-muted tabular-nums")}>
+                    <span className="flex items-baseline gap-1">
+                      <span className="max-sm:min-w-4">{row.seed}</span>
+                      {team.rank && <Movement seed={row.seed} rank={team.rank} className="text-[11px] sm:hidden" />}
+                    </span>
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{recordText(row.total)}</td>
-                  <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell">
+                  <td className={COMPACT_TEAM_CELL}>
+                    <TeamCell row={team} current={false} yours={yours} compact />
+                  </td>
+                  <td className={cn(COMPACT_CELL, "text-right tabular-nums max-sm:whitespace-nowrap")}>{recordText(row.total)}</td>
+                  <td className={cn(COMPACT_CELL, "pr-5 text-right text-fg-muted tabular-nums sm:pr-2")}>
                     {pctText(row.pct)}
                   </td>
                   <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell">
@@ -197,8 +199,15 @@ export function PowerRankingsTable({
                   <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums md:table-cell">
                     {team.record ? recordText(team.record) : "–"}
                   </td>
-                  <td className={cn(LAST_CELL, "px-2 py-2 text-right text-fg-muted tabular-nums")}>
-                    <Movement seed={row.seed} rank={team.rank} />
+                  <td className={cn(LAST_CELL, "hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell")}>
+                    {team.rank ? (
+                      <span className="inline-flex items-baseline justify-end gap-1.5">
+                        <span>{ordinal(team.rank)}</span>
+                        <Movement seed={row.seed} rank={team.rank} className="min-w-[2.25rem] text-xs" />
+                      </span>
+                    ) : (
+                      <span className="text-fg-subtle">–</span>
+                    )}
                   </td>
                 </tr>
               );
