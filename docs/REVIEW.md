@@ -61,6 +61,11 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Why:** separate rounded cards broke up pages that are mostly tables, and the three apps show the same kinds of data.
 - **Cost:** Draft Prep, the home page, menus and dialogs keep their rounded look, so `Segmented` and `TeamLogo` each have a prop for the other style.
 
+### 2.7 On phones, tables fit the screen instead of scrolling sideways
+- **Decision:** below 640px, standings and power rankings show one line per team: rank, name, record and win percentage. Draft picks keep every column with tighter spacing, except the round in auctions, where it means little. Rosters put the photo on the left, with the name and a line of stats beside it, and the Weekly Matchup schedule uses short names and one-letter days so a seven-day week fits. Weekly Matchup's tabs have short labels (`shortLabel` in `src/lib/fantasy/sections.ts`).
+- **Why:** these tables ran off the right edge with nothing to show it: records were cut in half, rosters showed one stat of nine, and the schedule three days of seven.
+- **Cost:** phones leave out managers, the streak, power rankings' real standing (its arrow moves next to the rank) and the schedule's game totals. Long team names are cut off. With more than 10 roster categories, as in football, stats wrap and repeat their labels. Weeks longer than seven days still scroll. Rosters are rendered twice, once per layout. League stats and the Weekly Matchup roster still scroll sideways.
+
 ## 3. Weekly Matchup
 
 ### 3.1 Totals, not per-game averages
@@ -184,9 +189,14 @@ How it works: [YAHOO-DATA.md](YAHOO-DATA.md).
 - **Why:** with CSS anchor positioning, it opened in the top-left corner because the anchor didn't resolve in the browser.
 
 ### 5.7 The home page fits one screen
-- **Decision:** team cards show only the logo, team and league, and apps are slim buttons with an icon, name and tagline.
+- **Decision:** team cards show only the logo, team and league, and apps are slim buttons with an icon, name and tagline. On phones, each sport's teams stay on one line that swipes sideways.
 - **Why:** the page is for getting to a team or app, and it used to take a scroll to reach the apps. Rank and record are one click away in My Teams.
-- **Cost:** full app descriptions only show inside each app. With many teams or a small window, the page still scrolls.
+- **Cost:** full app descriptions only show inside each app. On phones, a sport's third team is only partly visible until you swipe. With a small window, the page still scrolls.
+
+### 5.8 One icon for the home screen, tab and header
+- **Decision:** a basketball, football and puck, white on black. The 16px tab icon drops the seams and laces. The icon files and the manifest load without an invite code, listed by exact path in `src/proxy.ts`.
+- **Why:** phones had no icon to use on the home screen. Browsers fetch the manifest without cookies, so the gate would redirect it to the invite page. The files hold only the site's name and picture.
+- **Cost:** adding a sport means redrawing the icon. On a home screen it's a shortcut that opens in the browser (`"display": "browser"`), not a separate app window, where people might have to enter their code and sign in again.
 
 ## Known risks
 

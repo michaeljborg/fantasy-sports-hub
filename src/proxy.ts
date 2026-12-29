@@ -57,8 +57,19 @@ export async function proxy(request: NextRequest) {
   }
 }
 
-/** The invite-code page and the route that checks codes; everything else needs a code. */
-const OPEN_PATHS = ["/access", "/api/access"];
+/**
+ * The invite-code page, the route that checks codes, and the app icon files
+ * (browsers fetch the manifest without cookies). Everything else needs a code.
+ */
+const OPEN_PATHS = [
+  "/access",
+  "/api/access",
+  "/manifest.webmanifest",
+  "/apple-icon.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+];
 
 /** No valid invite code: pages go to the code form, API calls get a 401. */
 function denied(request: NextRequest) {

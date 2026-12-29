@@ -10,7 +10,7 @@
  */
 import Link from "next/link";
 import { Suspense } from "react";
-import { SectionTabs, SectionTabsView, type TabItem } from "@/components/dashboard/section-tabs";
+import { SectionTabs, SectionTabsView, TabLabel, type TabItem } from "@/components/dashboard/section-tabs";
 import { TeamSwitcher, TeamSwitcherMenu } from "@/components/dashboard/team-switcher";
 import { ArrowLeftIcon, ArrowUpRightIcon } from "@/components/icons";
 import { SPORT_LABEL, SportIcon, TeamLogo } from "@/components/yahoo-ui";
@@ -22,7 +22,7 @@ import { loadTeamHeader } from "@/lib/my-teams/loaders";
 import { MY_TEAMS_BASE, sectionHref, sections } from "@/lib/my-teams/sections";
 import { leagueHref } from "@/lib/my-leagues/sections";
 import { teamSlug } from "@/lib/my-teams/slug";
-import { NAV_BACK, NAV_FORWARD } from "@/lib/navigation";
+import { cn, NAV_BACK, NAV_FORWARD } from "@/lib/navigation";
 import { LoadError } from "./states";
 
 export function BackLink({ href = "/", label = "All apps" }: { href?: string; label?: string }) {
@@ -158,17 +158,31 @@ export async function TeamTabs({ params }: { params: TeamParams }) {
 }
 
 /** The tab bar before the URL is known: same labels and size, not clickable yet. */
-export function TeamTabsPlaceholder({ labels = sections }: { labels?: readonly { id: string; label: string }[] }) {
+export function TeamTabsPlaceholder({
+  labels = sections,
+}: {
+  labels?: readonly Pick<TabItem, "id" | "label" | "shortLabel">[];
+}) {
   return (
     <nav
       aria-label="Dashboard sections"
       className="sticky top-16 z-40 -mx-4 mt-8 border-b border-border bg-bg/95 px-4 sm:-mx-6 sm:px-6"
     >
-      <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul
+        className={cn(
+          "-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          labels.some((s) => s.shortLabel) && "max-sm:justify-between max-sm:gap-0",
+        )}
+      >
         {labels.map((s) => (
           <li key={s.id} className="shrink-0">
-            <span className="relative flex items-center gap-2 px-3 py-3.5 text-sm font-medium whitespace-nowrap text-fg-muted">
-              {s.label}
+            <span
+              className={cn(
+                "relative flex items-center gap-2 px-3 py-3.5 text-sm font-medium whitespace-nowrap text-fg-muted",
+                s.shortLabel && "max-sm:px-2",
+              )}
+            >
+              <TabLabel label={s.label} shortLabel={s.shortLabel} />
             </span>
           </li>
         ))}

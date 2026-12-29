@@ -26,6 +26,8 @@ export const metadata: Metadata = {
     template: "%s · Fantasy Sports Hub",
   },
   description: "Your fantasy sports tools in one place.",
+  // The name under the icon on an iPhone home screen; manifest.webmanifest has Android's.
+  appleWebApp: { capable: false, title: "Sports Hub" },
 };
 
 export const viewport: Viewport = {

@@ -31,8 +31,8 @@ export default function Home() {
             {apps.map((app, i) => (
               <li
                 key={app.id}
-                // Five cards: the last one fills its row until they all fit in one.
-                className="last:col-span-2 motion-safe:animate-rise lg:last:col-span-1"
+                // Two columns on phones: a last card alone on its row keeps its size and is centered.
+                className="motion-safe:animate-rise max-sm:last:odd:col-span-2 max-sm:last:odd:mx-auto max-sm:last:odd:w-[calc(50%-0.25rem)]"
                 style={{ animationDelay: `${240 + i * 60}ms` }}
               >
                 <AppCard app={app} />

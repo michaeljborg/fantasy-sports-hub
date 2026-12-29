@@ -8,7 +8,7 @@ import { pointsText, recordText } from "@/lib/my-teams/format";
 import { cn, NAV_FORWARD } from "@/lib/navigation";
 import { canProject, type MatchupData } from "@/lib/weekly-matchup/loaders";
 import { compareCategories, type CategoryResult, type Closeness } from "@/lib/weekly-matchup/matchup";
-import { scoresPoints, type LeagueInfo } from "@/lib/yahoo/team";
+import { scoresPoints, type StandingRow } from "@/lib/yahoo/team";
 import { PredictionSkeleton } from "./advanced-prediction";
 import { LivePrediction, LiveTotals } from "./live-prediction";
 
@@ -84,14 +84,24 @@ function ScoreHeader({
   const { mine, theirs } = matchup;
   const count = (lead: number) => results.filter((r) => r.counted && r.lead === lead).length;
   const score = points ? [mine.points ?? 0, theirs.points ?? 0].map(pointsText) : [count(1), count(-1), count(0)];
+  const teamOf = (teamKey: string) => league.standings.find((r) => r.teamKey === teamKey);
+  const [me, opponent] = [teamOf(mine.teamKey), teamOf(theirs.teamKey)];
+  const names = [me?.name ?? "Your team", opponent?.name ?? "Your opponent"];
+  // Both names get the size that fits the longest word of either.
+  const longestWord = Math.max(1, ...names.flatMap((name) => name.split(/\s+/)).map(wordWidth));
+  // Points with decimals leave phones little room for the names.
+  const longScore = score.join("").length > 10;
   return (
-    <section className="grid items-center gap-6 rounded-card border border-border bg-surface p-6 text-center shadow-card sm:grid-cols-[1fr_auto_1fr] sm:p-8">
-      <TeamSide league={league} teamKey={mine.teamKey} gamesLeft={final ? undefined : gamesLeft?.mine} you />
+    <section
+      style={{ "--longest-word": longestWord } as React.CSSProperties}
+      className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-card border border-border bg-surface p-4 text-center shadow-card sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:p-8"
+    >
+      <TeamSide name={names[0]} team={me} gamesLeft={final ? undefined : gamesLeft?.mine} />
       <div>
         <p
           className={cn(
             "font-display leading-none font-extrabold whitespace-nowrap tabular-nums",
-            points ? "text-5xl sm:text-6xl" : "text-7xl sm:text-8xl",
+            points ? cn(longScore ? "text-xl" : "text-2xl", "sm:text-6xl") : "text-[2.5rem] sm:text-8xl",
           )}
         >
           {score.map((n, i) => (
@@ -101,41 +111,56 @@ function ScoreHeader({
             </span>
           ))}
         </p>
-        <p className="mt-2 text-sm text-fg-muted">
+        <p className="mt-1 text-xs text-fg-muted sm:mt-2 sm:text-sm">
           {final ? "Final" : day ? `Day ${day.number} of ${day.of}` : `Week ${league.currentWeek}`}
         </p>
       </div>
-      <TeamSide league={league} teamKey={theirs.teamKey} gamesLeft={final ? undefined : gamesLeft?.theirs} />
+      <TeamSide
+        name={names[1]}
+        team={opponent}
+        gamesLeft={final ? undefined : gamesLeft?.theirs}
+        opponentKey={theirs.teamKey}
+      />
     </section>
   );
 }
 
+/** About how wide a word is in the uppercase display font, in ems. Rounded up a little, so the word always fits. */
+const wordWidth = (word: string) =>
+  [...word.toUpperCase()].reduce((sum, c) => sum + (/[I1.,'!|-]/.test(c) ? 0.32 : /[MW]/.test(c) ? 0.72 : 0.52), 0);
+
+/** One team. On phones, names shrink so no word breaks (`--longest-word`), down to 11px. */
 function TeamSide({
-  league,
-  teamKey,
+  name,
+  team,
   gamesLeft,
-  you,
+  opponentKey,
 }: {
-  league: LeagueInfo;
-  teamKey: string;
+  name: string;
+  team?: StandingRow;
   gamesLeft?: number;
-  you?: boolean;
+  /** The opponent's team key, which links to their profile. Leave out for your own team. */
+  opponentKey?: string;
 }) {
-  const team = league.standings.find((r) => r.teamKey === teamKey);
-  const name = team?.name ?? (you ? "Your team" : "Your opponent");
+  const you = !opponentKey;
   return (
-    <div className={cn("min-w-0", you ? "sm:text-left" : "sm:text-right")}>
-      <p className="text-sm text-fg-muted">{you ? "You" : "Opponent"}</p>
-      <p className="mt-1 font-display text-2xl leading-tight font-bold wrap-break-word uppercase sm:text-3xl">
+    <div className={cn("min-w-0 max-sm:@container max-sm:self-start", you ? "text-left" : "text-right")}>
+      <p className="text-xs text-fg-muted sm:text-sm">{you ? "You" : "Opponent"}</p>
+      <p className="mt-1 font-display text-[length:clamp(0.6875rem,100cqw/var(--longest-word),1rem)] leading-tight font-bold wrap-break-word uppercase sm:text-3xl">
         {you ? (
           name
         ) : (
-          <Link href={profileHref(teamKey)} transitionTypes={NAV_FORWARD} className="hover:underline">
+          <Link href={profileHref(opponentKey)} transitionTypes={NAV_FORWARD} className="hover:underline">
             {name}
           </Link>
         )}
       </p>
-      <p className={cn("mt-1 flex justify-center gap-3 text-sm text-fg-muted", you ? "sm:justify-start" : "sm:justify-end")}>
+      <p
+        className={cn(
+          "mt-1 flex text-xs text-fg-muted max-sm:flex-col sm:gap-3 sm:text-sm",
+          you ? "sm:justify-start" : "sm:justify-end",
+        )}
+      >
         {team?.record && <span className="font-mono tabular-nums">{recordText(team.record)}</span>}
         {gamesLeft !== undefined && (
           <span>
