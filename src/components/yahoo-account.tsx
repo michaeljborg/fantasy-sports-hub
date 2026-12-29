@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
+import { Fragment } from "react";
 import { SignInButton, SPORT_LABEL, SportIcon, TeamLogo } from "@/components/yahoo-ui";
 import { teamHref } from "@/lib/my-teams/sections";
 import { teamSlug } from "@/lib/my-teams/slug";
@@ -141,8 +142,21 @@ const teamRow = cn(
   "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
 );
 
-/** Logo, team and league: the team's page has the rest. */
+/** About how wide a word is in Geist semibold, in ems. Rounded up a little, so the word always fits. */
+const wordWidth = (word: string) =>
+  [...word].reduce(
+    (sum, c) => sum + (/[fijlrtI1.,'!|-]/.test(c) ? 0.38 : /[mwMW]/.test(c) ? 0.88 : /[A-Z]/.test(c) ? 0.7 : 0.6),
+    0,
+  );
+
+/**
+ * Logo, team and league: the team's page has the rest. Names wrap only between
+ * words. On phones, a word too long for the card shrinks its name to fit, down
+ * to 10px, then ends in "…".
+ */
 function TeamCard({ team }: { team: YahooTeam }) {
+  const words = team.teamName.split(/\s+/);
+  const longestWord = Math.max(1, ...words.map(wordWidth));
   return (
     <Link
       href={teamHref(teamSlug(team.teamKey))}
@@ -153,9 +167,17 @@ function TeamCard({ team }: { team: YahooTeam }) {
       className="flex h-14 items-center gap-2 rounded-xl border border-border bg-surface px-2 shadow-card transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 sm:gap-3 sm:px-3"
     >
       <TeamLogo name={team.teamName} url={team.logoUrl} size="sm" rounded />
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[0.8125rem] leading-[1.15] font-semibold wrap-break-word sm:line-clamp-1 sm:text-base sm:leading-tight">
-          {team.teamName}
+      <div className="@container min-w-0 flex-1">
+        <p
+          style={{ "--longest-word": longestWord } as React.CSSProperties}
+          className="line-clamp-2 text-[length:clamp(0.625rem,100cqw/var(--longest-word),0.8125rem)] leading-[1.15] font-semibold sm:line-clamp-1 sm:text-base sm:leading-tight"
+        >
+          {words.map((word, i) => (
+            <Fragment key={i}>
+              {i > 0 && " "}
+              <span className="inline-block max-w-full truncate align-bottom">{word}</span>
+            </Fragment>
+          ))}
         </p>
         <p className="truncate text-[0.6875rem] text-fg-muted sm:text-[0.8125rem]">{team.leagueName}</p>
       </div>
