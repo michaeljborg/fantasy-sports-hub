@@ -62,9 +62,9 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Cost:** Draft Prep, the home page, menus and dialogs keep their rounded look, so `Segmented` and `TeamLogo` each have a prop for the other style.
 
 ### 2.7 On phones, tables fit the screen instead of scrolling sideways
-- **Decision:** below 640px, standings and power rankings show one line per team: rank, name, record and win percentage. Draft picks keep every column with tighter spacing, except the round in auctions, where it means little. Rosters put the photo on the left, with the name and a line of stats beside it.
-- **Why:** these tables ran off the right edge with nothing to show it: records were cut in half, and rosters showed one stat of nine.
-- **Cost:** phones leave out managers, the streak and power rankings' real standing (its arrow moves next to the rank). Long team names are cut off. With more than 10 roster categories, as in football, stats wrap and repeat their labels. Rosters are rendered twice, once per layout. League stats and the Weekly Matchup roster still scroll sideways.
+- **Decision:** below 640px, standings and power rankings show one line per team: rank, name, record and win percentage. Draft picks keep every column with tighter spacing, except the round in auctions, where it means little. Rosters put the photo on the left, with the name and a line of stats beside it, and the Weekly Matchup schedule uses short names and one-letter days so a seven-day week fits.
+- **Why:** these tables ran off the right edge with nothing to show it: records were cut in half, rosters showed one stat of nine, and the schedule three days of seven.
+- **Cost:** phones leave out managers, the streak, power rankings' real standing (its arrow moves next to the rank) and the schedule's game totals. Long team names are cut off. With more than 10 roster categories, as in football, stats wrap and repeat their labels. Weeks longer than seven days still scroll. Rosters are rendered twice, once per layout. League stats and the Weekly Matchup roster still scroll sideways.
 
 ## 3. Weekly Matchup
 

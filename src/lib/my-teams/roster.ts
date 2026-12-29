@@ -12,3 +12,9 @@ export function groupOf(slot?: string) {
   if (slot && INJURED_SLOTS.has(slot)) return "injured";
   return "starters";
 }
+
+/** "Luka Van Der Berg" as "L. Van Der Berg". Football defenses are named after a city, so they stay whole. */
+export function shortName({ name, positions }: { name: string; positions?: string }) {
+  const [first, ...rest] = name.split(" ");
+  return rest.length && positions !== "DEF" ? `${first[0]}. ${rest.join(" ")}` : name;
+}

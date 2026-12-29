@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Panel, PanelGroup } from "@/components/dashboard/panel";
-import { GROUPS } from "@/components/my-teams/roster-list";
+import { GROUPS, PlayerStatus } from "@/components/my-teams/roster-list";
 import { Empty } from "@/components/my-teams/states";
 import { sectionHref } from "@/lib/fantasy/sections";
 import { dayText, weekdayText } from "@/lib/my-teams/format";
-import { groupOf } from "@/lib/my-teams/roster";
+import { groupOf, shortName } from "@/lib/my-teams/roster";
 import { cn } from "@/lib/navigation";
 import { gamesOf, type Game, type WeekGames } from "@/lib/schedule";
 import { canStart, isOnBye, lineupDays, startingSlots, type LineupDay } from "@/lib/weekly-matchup/lineup";
@@ -261,8 +261,9 @@ function InjuryDetail({ player: { statusFull, injuryNote } }: { player: RosterPl
 }
 
 /**
- * Who plays whom, when: a ruled grid with striped rows. The player column stays
- * put while the days scroll sideways.
+ * Who plays whom, when: a ruled grid with striped rows. Phones get short names,
+ * no photos and no total, so a seven-day week fits. Longer weeks scroll sideways
+ * while the player column stays put.
  */
 function GameGrid({
   players,
@@ -284,14 +285,22 @@ function GameGrid({
   const played = new Set([...gamesByPlayer.values()].flat().map((g) => g.day));
   const days = games.days.map((day, i) => ({ day, i })).filter(({ i }) => !football || played.has(i));
   const columns = days.length + (football ? 0 : 1);
+  // Football's few days leave phones room for longer names.
+  const phonePlayerWidth = football ? 160 : 108;
 
   return (
     <Panel title="Schedule" flush>
       <div className="overflow-x-auto">
         {/* Separate borders, because collapsed ones don't move with the sticky column. */}
         <table
-          className="w-full table-fixed border-separate border-spacing-0 text-sm"
-          style={{ minWidth: 192 + columns * 48 }}
+          className="w-full min-w-(--phone-width) table-fixed border-separate border-spacing-0 text-sm sm:min-w-(--width)"
+          style={
+            {
+              "--phone-width": `${phonePlayerWidth + days.length * 31}px`,
+              "--phone-player-width": `${phonePlayerWidth}px`,
+              "--width": `${192 + columns * 48}px`,
+            } as React.CSSProperties
+          }
         >
           <thead>
             <tr className="bg-surface text-xs text-fg-muted">
@@ -304,8 +313,11 @@ function GameGrid({
                 const href = football ? undefined : dayHref(slug, day, today);
                 const label = (
                   <>
-                    {weekdayText(day)}
-                    <span className="block font-display text-lg leading-none font-bold">{Number(day.slice(8))}</span>
+                    <span aria-hidden className="sm:hidden">
+                      {weekdayText(day)[0]}
+                    </span>
+                    <span className="max-sm:sr-only">{weekdayText(day)}</span>
+                    <span className="block font-display text-base leading-none font-bold sm:text-lg">{Number(day.slice(8))}</span>
                   </>
                 );
                 return (
@@ -334,7 +346,7 @@ function GameGrid({
                 );
               })}
               {!football && (
-                <th scope="col" className="font-medium">
+                <th scope="col" className="font-medium max-sm:hidden">
                   Games
                 </th>
               )}
@@ -347,19 +359,24 @@ function GameGrid({
               <tbody key={group.id}>
                 <tr>
                   <th
-                    colSpan={columns + 1}
+                    colSpan={days.length + 1}
                     scope="colgroup"
                     className="border-t border-border-strong bg-fg/10 px-5 py-1.5 text-left text-xs font-semibold sm:px-6"
                   >
                     {group.title}
                   </th>
+                  {/* Under Games, which phones leave out. */}
+                  {!football && <td className="border-t border-border-strong bg-fg/10 max-sm:hidden" />}
                 </tr>
                 {rows.map((p) => {
                   const list = gamesByPlayer.get(p.playerKey) ?? [];
                   return (
                     <tr key={p.playerKey} className="bg-surface odd:bg-surface-muted">
                       <th scope="row" className={cn(playerCell, "border-t py-1.5 text-left font-normal")}>
-                        <PlayerCell player={p} />
+                        <PhonePlayer player={p} />
+                        <span className="max-sm:hidden">
+                          <PlayerCell player={p} />
+                        </span>
                       </th>
                       {football && !list.length ? (
                         <td colSpan={days.length} className="border-t border-border-strong text-center text-fg-muted">
@@ -367,11 +384,18 @@ function GameGrid({
                         </td>
                       ) : (
                         days.map(({ day, i }) => (
-                          <GameCell key={day} game={list.find((g) => g.day === i)} out={!canStart(p)} />
+                          <GameCell
+                            key={day}
+                            game={list.find((g) => g.day === i)}
+                            out={!canStart(p)}
+                            shown={day === shownDay}
+                          />
                         ))
                       )}
                       {!football && (
-                        <td className="border-t border-border-strong text-center font-medium tabular-nums">{list.length}</td>
+                        <td className="border-t border-border-strong text-center font-medium tabular-nums max-sm:hidden">
+                          {list.length}
+                        </td>
                       )}
                     </tr>
                   );
@@ -386,15 +410,31 @@ function GameGrid({
 }
 
 /** The sticky first column. It takes the row's background, so the days slide under it. */
-const playerCell = "sticky left-0 z-10 w-48 border-r border-border-strong bg-inherit pr-2 pl-5 sm:w-64 sm:pl-6";
+const playerCell = "sticky left-0 z-10 w-(--phone-player-width) border-r border-border-strong bg-inherit pr-1 pl-5 sm:w-64 sm:pr-2 sm:pl-6";
 
 const gameText = (game: Game) => `${game.home ? "" : "@"}${game.opponent}`;
 
-function GameCell({ game, out }: { game?: Game; out: boolean }) {
+function PhonePlayer({ player }: { player: RosterPlayer }) {
+  return (
+    <span className="block sm:hidden">
+      <span className="block truncate text-[13px] leading-4.5 font-medium">{shortName(player)}</span>
+      <span className="flex items-center gap-1 text-[11px] leading-4 text-fg-subtle">
+        <span className="truncate">
+          {[player.proTeam, player.positions?.replaceAll(",", ", ")].filter(Boolean).join(" · ")}
+        </span>
+        <PlayerStatus player={player} />
+      </span>
+    </span>
+  );
+}
+
+/** `shown`: the day the lineup is from, shaded on phones to tell the narrow columns apart. */
+function GameCell({ game, out, shown }: { game?: Game; out: boolean; shown: boolean }) {
   return (
     <td
       className={cn(
-        "border-t border-r border-border-strong text-center font-display text-base font-semibold last:border-r-0",
+        "border-t border-r border-border-strong text-center font-display text-sm font-semibold last:border-r-0 sm:text-base",
+        shown && "max-sm:bg-fg/6",
         out && "text-fg-subtle line-through",
       )}
     >
