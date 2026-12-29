@@ -8,6 +8,8 @@ import { cn, NAV_BACK, NAV_FORWARD } from "@/lib/navigation";
 export type TabItem = {
   id: string;
   label: string;
+  /** Shown instead of `label` on phones. Give it to every tab in the bar or none. */
+  shortLabel?: string;
   href: string;
   /** The tab has pages of its own under `href`, and stays active on them. */
   nested?: boolean;
@@ -31,6 +33,17 @@ export function SectionTabs(props: Props) {
   return <SectionTabsView {...props} current={current} />;
 }
 
+/** A tab's text: the short label on phones, if it has one. */
+export function TabLabel({ label, shortLabel }: Pick<TabItem, "label" | "shortLabel">) {
+  if (!shortLabel) return label;
+  return (
+    <>
+      <span className="sm:hidden">{shortLabel}</span>
+      <span className="max-sm:hidden">{label}</span>
+    </>
+  );
+}
+
 /** Hook-free version, used as the Suspense fallback (no active tab). */
 export function SectionTabsView({ items, current = -1, prefetch }: Props & { current?: number }) {
   return (
@@ -38,7 +51,12 @@ export function SectionTabsView({ items, current = -1, prefetch }: Props & { cur
       aria-label="Dashboard sections"
       className="sticky top-16 z-40 -mx-4 mt-8 border-b border-border bg-bg/95 px-4 sm:-mx-6 sm:px-6"
     >
-      <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul
+        className={cn(
+          "-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          items.some((item) => item.shortLabel) && "max-sm:justify-between max-sm:gap-0",
+        )}
+      >
         {items.map((item, i) => {
           const active = i === current;
           return (
@@ -50,10 +68,11 @@ export function SectionTabsView({ items, current = -1, prefetch }: Props & { cur
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex items-center gap-2 px-3 py-3.5 text-sm font-medium whitespace-nowrap transition-[color,scale] duration-150 active:scale-95",
+                  item.shortLabel && "max-sm:px-2",
                   active ? "text-fg" : "text-fg-muted hover:text-fg",
                 )}
               >
-                {item.label}
+                <TabLabel {...item} />
                 {active && (
                   <ViewTransition name="section-tab-indicator" share="morph" default="none">
                     <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-(--accent)" />

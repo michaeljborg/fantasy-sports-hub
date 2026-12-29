@@ -66,6 +66,7 @@ export async function MatchupTabs({ params }: { params: TeamParams }) {
     .map((s) => ({
       id: s.id,
       label: s.label,
+      shortLabel: s.shortLabel,
       href: sectionHref(slug, s.id),
       nested: s.id === "sit-start",
     }));
