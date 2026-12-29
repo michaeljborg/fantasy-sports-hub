@@ -3,6 +3,7 @@ import { TeamLogo } from "@/components/yahoo-ui";
 import { cn } from "@/lib/navigation";
 import { ordinal } from "@/lib/fantasy/format";
 import type { DraftPick, LeagueInfo, TeamDetails } from "@/lib/yahoo/team";
+import { COMPACT_CELL, COMPACT_TEAM_CELL } from "./standings";
 import { Empty } from "./states";
 
 /** The Draft tab: the picks, or a note when there are none. */
@@ -62,6 +63,9 @@ function DraftList({
   summary?: string;
   own: boolean;
 }) {
+  // Auctions have no real rounds, so phones drop them to make room for the cost.
+  const roundCell = cn(COMPACT_CELL, FIRST_CELL, auction && "max-sm:hidden");
+  const pickCell = cn(COMPACT_CELL, auction && "max-sm:pl-5");
   const kept = picks.filter((p) => rosterKeys.has(p.playerKey)).length;
   return (
     <Panel
@@ -73,11 +77,14 @@ function DraftList({
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-fg-subtle">
-              <th className={cn(FIRST_CELL, "w-20 px-2 py-2 font-medium")}>Round</th>
-              <th className="w-14 px-2 py-2 font-medium">Pick</th>
-              <th className="px-2 py-2 font-medium">Player</th>
-              {auction && <th className="px-2 py-2 text-right font-medium">Cost</th>}
-              <th className={cn(LAST_CELL, "px-2 py-2 text-right font-medium")}>Now</th>
+              <th className={cn(roundCell, "font-medium sm:w-20")}>
+                <span className="sm:hidden">Rd</span>
+                <span className="max-sm:hidden">Round</span>
+              </th>
+              <th className={cn(pickCell, "font-medium sm:w-14")}>Pick</th>
+              <th className={cn(COMPACT_TEAM_CELL, "font-medium")}>Player</th>
+              {auction && <th className={cn(COMPACT_CELL, "text-right font-medium")}>Cost</th>}
+              <th className={cn(COMPACT_CELL, LAST_CELL, "text-right font-medium")}>Now</th>
             </tr>
           </thead>
           <tbody>
@@ -86,10 +93,10 @@ function DraftList({
               const name = pick.player?.name ?? pick.playerKey;
               return (
                 <tr key={`${pick.pick}-${pick.playerKey}`} className="border-t border-border-strong">
-                  <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{pick.round ?? "–"}</td>
-                  <td className="px-2 py-2 text-fg-muted tabular-nums">{pick.pick ?? "–"}</td>
-                  <td className="px-2 py-2">
-                    <span className="flex min-w-[12rem] items-center gap-2.5">
+                  <td className={cn(roundCell, "text-fg-muted tabular-nums")}>{pick.round ?? "–"}</td>
+                  <td className={cn(pickCell, "text-fg-muted tabular-nums")}>{pick.pick ?? "–"}</td>
+                  <td className={COMPACT_TEAM_CELL}>
+                    <span className="flex items-center gap-2 sm:min-w-[12rem] sm:gap-2.5">
                       <TeamLogo name={name} url={pick.player?.headshotUrl} size="sm" />
                       <span className="min-w-0">
                         <span className={cn("block truncate font-medium", !onRoster && "text-fg-muted")}>{name}</span>
@@ -102,12 +109,12 @@ function DraftList({
                     </span>
                   </td>
                   {auction && (
-                    <td className="px-2 py-2 text-right tabular-nums">{pick.cost !== undefined ? `$${pick.cost}` : "–"}</td>
+                    <td className={cn(COMPACT_CELL, "text-right tabular-nums")}>{pick.cost !== undefined ? `$${pick.cost}` : "–"}</td>
                   )}
-                  <td className={cn(LAST_CELL, "px-2 py-2 text-right")}>
+                  <td className={cn(COMPACT_CELL, LAST_CELL, "text-right")}>
                     <span
                       className={cn(
-                        "px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+                        "px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap sm:px-2 sm:text-xs",
                         onRoster ? "bg-success/15 text-success" : "bg-surface-muted text-fg-subtle",
                       )}
                     >
