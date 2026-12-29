@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SignInButton, SPORT_LABEL, SportIcon, TeamLogo } from "@/components/yahoo-ui";
 import { teamHref } from "@/lib/my-teams/sections";
 import { teamSlug } from "@/lib/my-teams/slug";
-import { NAV_FORWARD } from "@/lib/navigation";
+import { cn, NAV_FORWARD } from "@/lib/navigation";
 import { getMyTeams, type YahooTeam } from "@/lib/yahoo/api";
 import { YahooAuthError } from "@/lib/yahoo/client";
 import { getSession } from "@/lib/yahoo/session";
@@ -114,9 +114,9 @@ export async function YahooAccount() {
                 <SportIcon sport={sport} className="size-6 sm:size-7" />
                 <span className="sr-only">{SPORT_LABEL[sport]}</span>
               </h3>
-              <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
+              <ul className={teamRow}>
                 {sportTeams.map((team) => (
-                  <li key={team.teamKey}>
+                  <li key={team.teamKey} className="snap-start">
                     <TeamCard team={team} />
                   </li>
                 ))}
@@ -128,6 +128,18 @@ export async function YahooAccount() {
     </div>
   );
 }
+
+/**
+ * A sport's teams. On phones they stay on one line that swipes sideways to the
+ * screen's edge, with the third card peeking in. The padding, cancelled by the
+ * margins, keeps the scroller from cutting off shadows and focus rings.
+ */
+const teamRow = cn(
+  "grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3",
+  "max-sm:-my-1.5 max-sm:-mr-4 max-sm:-ml-1.5 max-sm:py-1.5 max-sm:pr-4 max-sm:pl-1.5",
+  "max-sm:auto-cols-[44.5%] max-sm:grid-flow-col max-sm:snap-x max-sm:scroll-pl-1.5 max-sm:overflow-x-auto max-sm:overscroll-x-contain",
+  "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+);
 
 /** Logo, team and league: the team's page has the rest. */
 function TeamCard({ team }: { team: YahooTeam }) {
@@ -170,9 +182,9 @@ export function YahooAccountSkeleton() {
         <div className="flex h-14 items-center justify-center">
           <div className={`size-6 rounded-full sm:size-7 ${pulse}`} />
         </div>
-        <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
-          {/* One full row of the real grid: two cards, three on desktop. */}
-          {["", "", "hidden lg:block"].map((visibility, i) => (
+        <ul className={teamRow}>
+          {/* One full row of the real grid: two cards (and the third's edge on phones), three on desktop. */}
+          {["", "", "sm:hidden lg:block"].map((visibility, i) => (
             <li key={i} className={`h-14 ${visibility} ${pulse}`} />
           ))}
         </ul>
