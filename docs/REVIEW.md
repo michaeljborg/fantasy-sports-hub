@@ -61,6 +61,11 @@ What was decided, why, and what it costs. Known risks and follow-ups are at the 
 - **Why:** separate rounded cards broke up pages that are mostly tables, and the three apps show the same kinds of data.
 - **Cost:** Draft Prep, the home page, menus and dialogs keep their rounded look, so `Segmented` and `TeamLogo` each have a prop for the other style.
 
+### 2.7 On phones, tables fit the screen instead of scrolling sideways
+- **Decision:** below 640px, standings show one line per team: rank, name, record and win percentage.
+- **Why:** the table ran off the right edge with nothing to show it: records were cut in half.
+- **Cost:** phones leave out managers and the streak. Long team names are cut off.
+
 ## 3. Weekly Matchup
 
 ### 3.1 Totals, not per-game averages

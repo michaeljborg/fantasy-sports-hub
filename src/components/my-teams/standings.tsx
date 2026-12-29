@@ -76,10 +76,20 @@ export function Standings({
   );
 }
 
-/** Logo, name and manager. The name links to the team: yours in My Teams, others' profiles in My Leagues. */
-export function TeamCell({ row, current, yours }: { row: StandingRow; current: boolean; yours: boolean }) {
+/** Logo, name and manager. `compact` shrinks the logo and leaves out the manager on phones. The name links to the team: yours in My Teams, others' profiles in My Leagues. */
+export function TeamCell({
+  row,
+  current,
+  yours,
+  compact,
+}: {
+  row: StandingRow;
+  current: boolean;
+  yours: boolean;
+  compact?: boolean;
+}) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className={cn("flex min-w-0 items-center gap-2.5", compact && "max-sm:min-h-8 max-sm:gap-2 max-sm:*:first:size-6")}>
       <TeamLogo name={row.name} url={row.logoUrl} size="sm" />
       <span className="min-w-0">
         {current ? (
@@ -94,11 +104,22 @@ export function TeamCell({ row, current, yours }: { row: StandingRow; current: b
             {row.name}
           </Link>
         )}
-        {row.manager && <span className="block truncate text-xs font-normal text-fg-subtle">{row.manager}</span>}
+        {row.manager && (
+          <span className={cn("block truncate text-xs font-normal text-fg-subtle", compact && "max-sm:hidden")}>
+            {row.manager}
+          </span>
+        )}
       </span>
     </span>
   );
 }
+
+/**
+ * Cells of a table that fits a phone: tighter padding, and a team or player column that
+ * takes the space left and cuts off long names instead of widening the table.
+ */
+export const COMPACT_CELL = "px-1 py-1.5 sm:px-2 sm:py-2";
+export const COMPACT_TEAM_CELL = cn(COMPACT_CELL, "max-sm:w-full max-sm:max-w-0");
 
 function StandingsTable({
   rows,
@@ -114,17 +135,19 @@ function StandingsTable({
   if (!rows.length) return null;
   const hasPoints = rows.some((r) => r.pointsFor !== undefined);
   // The last column, unless the screen is wide enough for the points columns.
-  const streakCell = cn("px-2 py-2 text-right", LAST_CELL, hasPoints && "md:pr-2");
+  const streakCell = cn("hidden px-2 py-2 text-right sm:table-cell", LAST_CELL, hasPoints && "md:pr-2");
+  // The last column on phones.
+  const pctCell = cn(COMPACT_CELL, "pr-5 text-right sm:pr-2");
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[28rem] text-sm">
+      <table className="w-full sm:min-w-[28rem] text-sm">
         <thead>
           <tr className="text-left text-xs text-fg-subtle">
-            <th className={cn(FIRST_CELL, "w-14 px-2 py-2 font-medium")}>#</th>
-            <th className="px-2 py-2 font-medium">Team</th>
-            <th className="px-2 py-2 text-right font-medium">Record</th>
-            <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Pct</th>
+            <th className={cn(COMPACT_CELL, FIRST_CELL, "font-medium sm:w-14")}>#</th>
+            <th className={cn(COMPACT_TEAM_CELL, "font-medium")}>Team</th>
+            <th className={cn(COMPACT_CELL, "text-right font-medium")}>Record</th>
+            <th className={cn(pctCell, "font-medium")}>Pct</th>
             <th className={cn(streakCell, "font-medium")}>Streak</th>
             {hasPoints && <th className="hidden px-2 py-2 text-right font-medium md:table-cell">For</th>}
             {hasPoints && (
@@ -151,12 +174,14 @@ function StandingsTable({
                   highlight && "bg-surface-muted font-semibold",
                 )}
               >
-                <td className={cn(FIRST_CELL, "px-2 py-2 text-fg-muted tabular-nums")}>{row.rank ?? "–"}</td>
-                <td className="px-2 py-2">
-                  <TeamCell row={row} current={current} yours={yours} />
+                <td className={cn(COMPACT_CELL, FIRST_CELL, "text-fg-muted tabular-nums")}>{row.rank ?? "–"}</td>
+                <td className={COMPACT_TEAM_CELL}>
+                  <TeamCell row={row} current={current} yours={yours} compact />
                 </td>
-                <td className="px-2 py-2 text-right tabular-nums">{row.record ? recordText(row.record) : "–"}</td>
-                <td className="hidden px-2 py-2 text-right text-fg-muted tabular-nums sm:table-cell">
+                <td className={cn(COMPACT_CELL, "text-right tabular-nums max-sm:whitespace-nowrap")}>
+                  {row.record ? recordText(row.record) : "–"}
+                </td>
+                <td className={cn(pctCell, "text-fg-muted tabular-nums")}>
                   {row.winPct !== undefined ? pctText(row.winPct) : "–"}
                 </td>
                 <td className={cn(streakCell, "text-fg-muted")}>{row.streak ?? "–"}</td>
