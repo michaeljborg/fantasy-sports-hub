@@ -47,7 +47,7 @@ Delete their `name:code` pair, then save and redeploy (steps 3 and 4). They're l
 
 ## How it works
 
-1. `src/proxy.ts` checks every request except build assets. Without a valid code, pages redirect to `/access` and API routes return 401.
+1. `src/proxy.ts` checks every request except build assets and the app icon files. Without a valid code, pages redirect to `/access` and API routes return 401.
 2. The form posts to `/api/access`. A valid code sets an encrypted, httpOnly cookie (`fsh_access`).
 3. The cookie's code is checked against `ACCESS_CODES` on every request.
 

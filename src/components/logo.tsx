@@ -1,28 +1,23 @@
 import type { SVGProps } from "react";
 
 /**
- * Brand mark: a hub with four connected leagues, on a brand-gradient tile.
- * Decorative; pair it with the "Fantasy Sports Hub" wordmark.
+ * Brand mark: a basketball, football and hockey puck on a brand tile.
+ * Decorative; pair it with the "Fantasy Sports Hub" wordmark. The app icons
+ * (`favicon.ico`, `apple-icon.png`, `public/icon-*.png`) are the same design.
  */
 export function LogoMark(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" {...props}>
-      <defs>
-        <linearGradient id="fsh-logo-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--brand)" />
-          <stop offset="100%" stopColor="var(--accent-primary)" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#fsh-logo-bg)" />
-      <g stroke="var(--brand-fg)" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M16 16 9 9M16 16l7-7M16 16l7 7M16 16l-7 7" />
-      </g>
+    <svg viewBox="0 0 512 512" aria-hidden="true" {...props}>
+      <rect width="512" height="512" rx="115" fill="var(--brand)" />
       <g fill="var(--brand-fg)">
-        <circle cx="16" cy="16" r="4" />
-        <circle cx="9" cy="9" r="2.6" />
-        <circle cx="23" cy="9" r="2.6" />
-        <circle cx="23" cy="23" r="2.6" />
-        <circle cx="9" cy="23" r="2.6" />
+        <circle cx="256" cy="142" r="108" />
+        <path d="M18 358Q142 214 266 358Q142 502 18 358Z" transform="rotate(-45 142 358)" />
+        <path d="M270 330V394A104 46 0 0 0 478 394V330Z" />
+      </g>
+      <g fill="none" stroke="var(--brand)" strokeWidth="18">
+        <path d="M256 24V260M138 142H374M178 50Q244 142 178 234M334 50Q268 142 334 234" />
+        <path d="M88 358H196M120 336V380M164 336V380" transform="rotate(-45 142 358)" />
+        <ellipse cx="374" cy="330" rx="104" ry="46" fill="var(--brand-fg)" strokeWidth="20" />
       </g>
     </svg>
   );

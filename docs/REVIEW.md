@@ -193,6 +193,11 @@ How it works: [YAHOO-DATA.md](YAHOO-DATA.md).
 - **Why:** the page is for getting to a team or app, and it used to take a scroll to reach the apps. Rank and record are one click away in My Teams.
 - **Cost:** full app descriptions only show inside each app. On phones, a sport's third team is only partly visible until you swipe. With a small window, the page still scrolls.
 
+### 5.8 One icon for the home screen, tab and header
+- **Decision:** a basketball, football and puck, white on black. The 16px tab icon drops the seams and laces. The icon files and the manifest load without an invite code, listed by exact path in `src/proxy.ts`.
+- **Why:** phones had no icon to use on the home screen. Browsers fetch the manifest without cookies, so the gate would redirect it to the invite page. The files hold only the site's name and picture.
+- **Cost:** adding a sport means redrawing the icon. On a home screen it's a shortcut that opens in the browser (`"display": "browser"`), not a separate app window, where people might have to enter their code and sign in again.
+
 ## Known risks
 
 | Risk | Impact | What to do |
